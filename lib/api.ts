@@ -180,6 +180,7 @@ export const adminCarsApi = {
     adminApi.patch(`/api/admin/cars/${id}/documents/${docType}`, formData, {
       headers: { "Content-Type": "multipart/form-data" },
     }),
+  deleteDocument: (id: string, docType: string) => adminApi.delete(`/api/admin/cars/${id}/documents/${docType}`),
   bulkUpdatePrice: (data: Record<string, unknown>) =>
     adminApi.patch("/api/admin/cars/bulk-price", data),
 };

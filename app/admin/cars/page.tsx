@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Plus, Search, Edit, Eye, ToggleLeft, ToggleRight, AlertTriangle, Car, Loader2, Wrench, ChevronLeft, ChevronRight, X, Check, Trash2 } from "lucide-react";
+import { Plus, Search, Edit, Eye, ToggleLeft, ToggleRight, AlertTriangle, Car, Loader2, Wrench, ChevronLeft, ChevronRight, X, Check, Trash2, FileText } from "lucide-react";
 import { adminCarsApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import CarMaintenanceModal from "@/components/admin/CarMaintenanceModal";
 import DatePicker from "@/components/ui/DatePicker";
 import { canDelete } from "@/lib/adminPermissions";
+import { CarDocumentsLive, CAR_DOC_TYPES, type CarDocs } from "@/components/admin/CarDocumentsManager";
 
 const PAGE_SIZE = 20;
 
@@ -98,6 +99,7 @@ export default function AdminCarsPage() {
   const [total, setTotal] = useState(0);
   const [cities, setCities] = useState<{ id: string; name: string }[]>([]);
   const [maintenanceCarId, setMaintenanceCarId] = useState<string | null>(null);
+  const [docsCar, setDocsCar] = useState<any | null>(null);
   const [deactivatingCar, setDeactivatingCar] = useState<any | null>(null);
   const [deletingCarId, setDeletingCarId] = useState<string | null>(null);
   const [canDeleteCar, setCanDeleteCar] = useState(false);
@@ -371,6 +373,13 @@ export default function AdminCarsPage() {
                           <Link href={`/admin/cars/${car._id}/edit`} className="w-8 h-8 rounded-lg bg-[#FEF3C7] text-[#92400E] hover:bg-[#F59E0B] hover:text-white transition-colors flex items-center justify-center">
                             <Edit size={14} />
                           </Link>
+                          <button onClick={() => setDocsCar(car)} title="Documents" aria-label={`Documents for ${car.registrationNo}`}
+                            className="relative w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#166534] hover:bg-[#16A34A] hover:text-white transition-colors flex items-center justify-center">
+                            <FileText size={14} />
+                            <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-white border border-[#E4E5EF] text-[9px] font-bold text-[#4A4A6A] flex items-center justify-center">
+                              {CAR_DOC_TYPES.filter(t => car.documents?.[t.key]?.url).length}
+                            </span>
+                          </button>
                           <button onClick={() => setMaintenanceCarId(car._id)} className="w-8 h-8 rounded-lg bg-[#EDE9FE] text-[#6D28D9] hover:bg-[#6D28D9] hover:text-white transition-colors flex items-center justify-center" title="Maintenance">
                             <Wrench size={14} />
                           </button>
@@ -415,6 +424,30 @@ export default function AdminCarsPage() {
             >
               <ChevronRight size={16} />
             </button>
+          </div>
+        </div>
+      )}
+
+      {docsCar && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-start justify-center overflow-y-auto p-4" onClick={() => setDocsCar(null)}>
+          <div className="bg-[#F8F9FC] rounded-2xl w-full max-w-5xl my-8 shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-3 p-5 border-b border-[#E4E5EF] bg-white rounded-t-2xl">
+              <div>
+                <h2 className="font-bold font-syne text-[#0F0F1A]">Documents — {docsCar.name}</h2>
+                <p className="text-xs text-[#9090A8] font-mono">{docsCar.registrationNo}</p>
+              </div>
+              <button onClick={() => setDocsCar(null)} aria-label="Close" className="text-[#9090A8] hover:text-[#0F0F1A]"><X size={20} /></button>
+            </div>
+            <div className="p-5">
+              <CarDocumentsLive
+                carId={docsCar._id}
+                documents={docsCar.documents || {}}
+                onChange={(documents: CarDocs) => {
+                  setDocsCar((c: any) => ({ ...c, documents }));
+                  setCars(list => list.map(c => (c._id === docsCar._id ? { ...c, documents } : c)));
+                }}
+              />
+            </div>
           </div>
         </div>
       )}

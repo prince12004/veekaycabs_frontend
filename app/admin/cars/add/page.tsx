@@ -5,6 +5,7 @@ import { Upload, Save, ArrowLeft, AlertTriangle, Loader2, Wrench } from "lucide-
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminCarsApi } from "@/lib/api";
+import { CarDocumentsPending, uploadPendingDocs, type PendingDocs } from "@/components/admin/CarDocumentsManager";
 import toast from "react-hot-toast";
 
 function FieldGroup({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
@@ -18,25 +19,6 @@ function FieldGroup({ label, required, children }: { label: string; required?: b
   );
 }
 
-function ExpiryField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const diff = value ? Math.ceil((new Date(value).getTime() - Date.now()) / 86400000) : null;
-  const isExpired = diff !== null && diff < 0;
-  const isCritical = diff !== null && diff >= 0 && diff <= 10;
-  const isWarning = diff !== null && diff > 10 && diff <= 30;
-  return (
-    <div>
-      <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">{label}</label>
-      <input type="date" value={value} onChange={e => onChange(e.target.value)}
-        className="w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm text-[#0F0F1A] bg-white outline-none" />
-      {diff !== null && (
-        <p className={`text-xs mt-1 font-semibold flex items-center gap-1 ${isExpired || isCritical ? "text-[#EF4444]" : isWarning ? "text-[#F59E0B]" : "text-[#10B981]"}`}>
-          {(isExpired || isCritical) && <AlertTriangle size={11} />}
-          {isExpired ? `EXPIRED ${Math.abs(diff)} days ago` : `${diff} days remaining`}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function KmDueField({ label, odometer, lastKm, intervalKm }: { label: string; odometer: number; lastKm: number; intervalKm: number }) {
   const dueAtKm = lastKm + intervalKm;
@@ -61,13 +43,13 @@ export default function AddCarPage() {
   const [cities, setCities] = useState<{ _id: string; name: string }[]>([]);
   const [images, setImages] = useState<File[]>([]);
   const imgInputRef = useRef<HTMLInputElement>(null);
+  const [pendingDocs, setPendingDocs] = useState<PendingDocs>({});
 
   const [form, setForm] = useState({
     name: "", registrationNo: "", modelYear: "", type: "SUV",
     fuel: "Petrol", transmission: "Automatic", seats: "5",
     cityId: "", gpsDeviceId: "",
     regularPrice: "", weekendPrice: "", securityDeposit: "10000", doorstepDeliveryCharge: "500", kmPackage: "250 km/day", extraKmRate: "6",
-    insuranceExpiry: "", pucExpiry: "", fitnessExpiry: "", roadTaxExpiry: "", rcExpiry: "", permitExpiry: "",
     odometer: "0", serviceIntervalKm: "8000", lastServiceKm: "0", alignmentIntervalKm: "5000", lastAlignmentKm: "0",
     isActive: true,
   });
@@ -110,14 +92,6 @@ export default function AddCarPage() {
       fd.append("kmPackage", form.kmPackage);
       fd.append("extraKmRate", form.extraKmRate || "0");
       fd.append("isActive", String(form.isActive));
-      fd.append("documents", JSON.stringify({
-        insurance: { expiry: form.insuranceExpiry || null },
-        puc: { expiry: form.pucExpiry || null },
-        fitness: { expiry: form.fitnessExpiry || null },
-        roadTax: { expiry: form.roadTaxExpiry || null },
-        rc: { expiry: form.rcExpiry || null },
-        permit: { expiry: form.permitExpiry || null },
-      }));
       fd.append("odometer", form.odometer);
       fd.append("maintenance", JSON.stringify({
         serviceIntervalKm: Number(form.serviceIntervalKm) || 0,
@@ -127,7 +101,14 @@ export default function AddCarPage() {
       }));
       images.forEach(img => fd.append("images", img));
 
-      await adminCarsApi.create(fd);
+      const { data } = await adminCarsApi.create(fd);
+      // Documents go up once the car exists; a failed one doesn't undo the car.
+      const failed = await uploadPendingDocs(data.data._id, pendingDocs);
+      if (failed.length) {
+        toast.error(`Car added, but these documents didn't upload: ${failed.join(", ")}. Add them from Edit Car.`, { duration: 7000 });
+        router.push(`/admin/cars/${data.data._id}/edit`);
+        return;
+      }
       toast.success("Car added successfully!");
       router.push("/admin/cars");
     } catch (err: any) {
@@ -137,14 +118,6 @@ export default function AddCarPage() {
     }
   };
 
-  const docFields = [
-    { key: "insuranceExpiry" as const, label: "Insurance Expiry" },
-    { key: "pucExpiry" as const, label: "PUC Expiry" },
-    { key: "fitnessExpiry" as const, label: "Fitness Certificate Expiry" },
-    { key: "roadTaxExpiry" as const, label: "Road Tax Expiry" },
-    { key: "rcExpiry" as const, label: "RC Expiry" },
-    { key: "permitExpiry" as const, label: "Permit Expiry" },
-  ];
 
   return (
     <div className="p-6">
@@ -158,7 +131,7 @@ export default function AddCarPage() {
         </div>
       </div>
 
-      <form onSubmit={handleSave} className="space-y-5 max-w-4xl">
+      <form onSubmit={handleSave} className="space-y-5 w-full">
         {/* Basic Info */}
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 shadow-sm">
           <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-5 pb-3 border-b border-[#E4E5EF]">Basic Information</h3>
@@ -275,12 +248,9 @@ export default function AddCarPage() {
 
         {/* Documents */}
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 shadow-sm">
-          <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-5 pb-3 border-b border-[#E4E5EF]">Vehicle Documents & Expiry</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {docFields.map(({ key, label }) => (
-              <ExpiryField key={key} label={label} value={form[key]} onChange={v => setForm(f => ({ ...f, [key]: v }))} />
-            ))}
-          </div>
+          <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-1 pb-3 border-b border-[#E4E5EF]">Vehicle Documents & Expiry</h3>
+          <p className="text-xs text-[#9090A8] mt-3 mb-4">Optional. Files upload as soon as the car is added.</p>
+          <CarDocumentsPending value={pendingDocs} onChange={setPendingDocs} />
         </div>
 
         {/* Maintenance */}

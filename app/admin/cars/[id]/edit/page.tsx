@@ -3,8 +3,9 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Save, Upload, AlertTriangle, CheckCircle, Wrench, Loader2, X } from "lucide-react";
+import { ArrowLeft, Save, Upload, AlertTriangle, Wrench, Loader2, X } from "lucide-react";
 import { adminCarsApi } from "@/lib/api";
+import { CarDocumentsLive, CAR_DOC_TYPES, type CarDocs } from "@/components/admin/CarDocumentsManager";
 import toast from "react-hot-toast";
 
 const inputCls = "w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm text-[#0F0F1A] bg-white outline-none";
@@ -21,24 +22,6 @@ function FieldGroup({ label, required, children }: { label: string; required?: b
   );
 }
 
-function ExpiryField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const diff = value ? Math.ceil((new Date(value).getTime() - Date.now()) / 86400000) : null;
-  const isExpired = diff !== null && diff < 0;
-  const isCritical = diff !== null && diff >= 0 && diff <= 10;
-  const isWarning = diff !== null && diff > 10 && diff <= 30;
-  return (
-    <div>
-      <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">{label}</label>
-      <input type="date" value={value} onChange={e => onChange(e.target.value)} className={inputCls} />
-      {diff !== null && (
-        <p className={`text-xs mt-1 font-semibold flex items-center gap-1 ${isExpired || isCritical ? "text-[#EF4444]" : isWarning ? "text-[#F59E0B]" : "text-[#10B981]"}`}>
-          {(isExpired || isCritical) && <AlertTriangle size={11} />}
-          {isExpired ? `EXPIRED ${Math.abs(diff)} days ago` : `${diff} days remaining`}
-        </p>
-      )}
-    </div>
-  );
-}
 
 function KmDueField({ label, odometer, lastKm, intervalKm }: { label: string; odometer: number; lastKm: number; intervalKm: number }) {
   const dueAtKm = lastKm + intervalKm;
@@ -54,10 +37,6 @@ function KmDueField({ label, odometer, lastKm, intervalKm }: { label: string; od
   );
 }
 
-const toDateInput = (d: string | Date | null | undefined) => {
-  if (!d) return "";
-  return new Date(d).toISOString().split("T")[0];
-};
 
 export default function EditCarPage() {
   const { id } = useParams();
@@ -67,6 +46,7 @@ export default function EditCarPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [car, setCar] = useState<any>(null);
+  const [docs, setDocs] = useState<CarDocs>({});
   const [cities, setCities] = useState<{ _id: string; name: string }[]>([]);
   const [newImages, setNewImages] = useState<File[]>([]);
   const [removedImages, setRemovedImages] = useState<string[]>([]);
@@ -77,7 +57,6 @@ export default function EditCarPage() {
     fuel: "Petrol", transmission: "Automatic", seats: "5",
     cityId: "", gpsDeviceId: "",
     regularPrice: "", weekendPrice: "", securityDeposit: "", doorstepDeliveryCharge: "500", kmPackage: "", extraKmRate: "",
-    insuranceExpiry: "", pucExpiry: "", fitnessExpiry: "", roadTaxExpiry: "", rcExpiry: "", permitExpiry: "",
     odometer: "0", serviceIntervalKm: "8000", lastServiceKm: "0", alignmentIntervalKm: "5000", lastAlignmentKm: "0",
     isActive: true,
   });
@@ -90,6 +69,7 @@ export default function EditCarPage() {
       const found = carRes.data?.data;
       if (found) {
         setCar(found);
+        setDocs(found.documents || {});
         setForm({
           name: found.name || "",
           registrationNo: found.registrationNo || "",
@@ -106,12 +86,6 @@ export default function EditCarPage() {
           doorstepDeliveryCharge: String(found.doorstepDeliveryCharge ?? 500),
           kmPackage: found.kmPackage || "",
           extraKmRate: String(found.extraKmRate ?? 0),
-          insuranceExpiry: toDateInput(found.documents?.insurance?.expiry),
-          pucExpiry: toDateInput(found.documents?.puc?.expiry),
-          fitnessExpiry: toDateInput(found.documents?.fitness?.expiry),
-          roadTaxExpiry: toDateInput(found.documents?.roadTax?.expiry),
-          rcExpiry: toDateInput(found.documents?.rc?.expiry),
-          permitExpiry: toDateInput(found.documents?.permit?.expiry),
           odometer: String(found.odometer || 0),
           serviceIntervalKm: String(found.maintenance?.serviceIntervalKm ?? 8000),
           lastServiceKm: String(found.maintenance?.lastServiceKm ?? 0),
@@ -155,14 +129,8 @@ export default function EditCarPage() {
       fd.append("kmPackage", form.kmPackage);
       fd.append("extraKmRate", form.extraKmRate || "0");
       fd.append("isActive", String(form.isActive));
-      fd.append("documents", JSON.stringify({
-        insurance: { expiry: form.insuranceExpiry || null },
-        puc: { expiry: form.pucExpiry || null },
-        fitness: { expiry: form.fitnessExpiry || null },
-        roadTax: { expiry: form.roadTaxExpiry || null },
-        rc: { expiry: form.rcExpiry || null },
-        permit: { expiry: form.permitExpiry || null },
-      }));
+      // Documents are deliberately not sent: they save on their own below, so
+      // editing car details can't remove an uploaded file.
       fd.append("odometer", form.odometer);
       fd.append("maintenance", JSON.stringify({
         serviceIntervalKm: Number(form.serviceIntervalKm) || 0,
@@ -183,17 +151,8 @@ export default function EditCarPage() {
     }
   };
 
-  const docFields = [
-    { key: "insuranceExpiry" as const, label: "Insurance Expiry" },
-    { key: "pucExpiry" as const, label: "PUC Expiry" },
-    { key: "fitnessExpiry" as const, label: "Fitness Certificate Expiry" },
-    { key: "roadTaxExpiry" as const, label: "Road Tax Expiry" },
-    { key: "rcExpiry" as const, label: "RC Expiry" },
-    { key: "permitExpiry" as const, label: "Permit Expiry" },
-  ];
-
-  const expiringSoon = docFields.filter(({ key }) => {
-    const v = form[key]; if (!v) return false;
+  const expiringSoon = CAR_DOC_TYPES.filter(({ key }) => {
+    const v = docs[key]?.expiry; if (!v) return false;
     return Math.ceil((new Date(v).getTime() - Date.now()) / 86400000) <= 10;
   });
 
@@ -236,7 +195,7 @@ export default function EditCarPage() {
         </div>
       )}
 
-      <form onSubmit={handleSave} className="space-y-5 max-w-4xl">
+      <form onSubmit={handleSave} className="space-y-5 w-full">
         {/* Basic Info */}
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 shadow-sm">
           <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-5 pb-3 border-b border-[#E4E5EF]">Basic Information</h3>
@@ -373,12 +332,9 @@ export default function EditCarPage() {
 
         {/* Documents */}
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 shadow-sm">
-          <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-5 pb-3 border-b border-[#E4E5EF]">Vehicle Documents & Expiry</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {docFields.map(({ key, label }) => (
-              <ExpiryField key={key} label={label} value={form[key]} onChange={v => setForm(p => ({ ...p, [key]: v }))} />
-            ))}
-          </div>
+          <h3 className="font-bold font-syne text-[#0F0F1A] text-base mb-1 pb-3 border-b border-[#E4E5EF]">Vehicle Documents & Expiry</h3>
+          <p className="text-xs text-[#9090A8] mt-3 mb-4">Each upload, replacement, date change or delete saves straight away. Saving the car below never changes documents.</p>
+          <CarDocumentsLive carId={carId} documents={docs} onChange={setDocs} />
         </div>
 
         {/* Maintenance */}

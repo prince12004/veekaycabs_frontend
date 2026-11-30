@@ -1,22 +1,15 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import {
-  FileText, Upload, CheckCircle2, AlertTriangle, XCircle,
-  ChevronDown, Car, Send, ExternalLink, RefreshCw, X, Loader2
+  FileText, CheckCircle2, XCircle, ChevronDown, Car, Send, X, Loader2, Search,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CarDocumentsLive, CAR_DOC_TYPES, type CarDocType, type CarDocs } from "@/components/admin/CarDocumentsManager";
 import { adminCarsApi, bookingsApi } from "@/lib/api";
 
-const DOC_TYPES = [
-  { key: "rc", label: "RC Book", color: "#3B82F6" },
-  { key: "insurance", label: "Insurance", color: "#10B981" },
-  { key: "puc", label: "PUC Certificate", color: "#F59E0B" },
-  { key: "fitness", label: "Fitness Certificate", color: "#8B5CF6" },
-  { key: "roadTax", label: "Road Tax", color: "#EF4444" },
-] as const;
-
-type DocType = typeof DOC_TYPES[number]["key"];
+const DOC_TYPES = CAR_DOC_TYPES;
+type DocType = CarDocType;
 
 interface CarDoc {
   url?: string;
@@ -61,14 +54,12 @@ export default function CarDocumentsPage() {
   const [selectedCar, setSelectedCar] = useState<CarItem | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [loadingCars, setLoadingCars] = useState(true);
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
-  const [expiryEdits, setExpiryEdits] = useState<Record<string, string>>({});
+  const [query, setQuery] = useState("");
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
   const [sendModal, setSendModal] = useState(false);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [sendingTo, setSendingTo] = useState<string | null>(null);
   const [manualMobiles, setManualMobiles] = useState<Record<string, string>>({});
-  const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToast({ msg, type });
@@ -85,54 +76,27 @@ export default function CarDocumentsPage() {
   const handleSelectCar = (car: CarItem) => {
     setSelectedCar(car);
     setDropdownOpen(false);
-    setExpiryEdits({});
+    setQuery("");
   };
 
-  const refreshCar = async (carId: string) => {
-    const res = await adminCarsApi.getAll({ limit: "all" });
-    const updated = (res.data?.data || []).find((c: CarItem) => c._id === carId);
-    if (updated) {
-      setSelectedCar(updated);
-      setCars(res.data.data);
-    }
+  // Keeps the list in step after any upload, replace, date change or delete.
+  const handleDocsChange = (documents: CarDocs) => {
+    if (!selectedCar) return;
+    const updated = { ...selectedCar, documents } as CarItem;
+    setSelectedCar(updated);
+    setCars((list) => list.map((c) => (c._id === updated._id ? updated : c)));
   };
 
-  const handleUpload = async (docType: DocType) => {
-    const file = fileRefs.current[docType]?.files?.[0];
-    if (!file || !selectedCar) return;
-
-    setUploading((p) => ({ ...p, [docType]: true }));
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      if (expiryEdits[docType]) fd.append("expiry", expiryEdits[docType]);
-
-      await adminCarsApi.uploadDocument(selectedCar._id, docType, fd);
-      showToast("Document uploaded successfully!");
-      await refreshCar(selectedCar._id);
-      if (fileRefs.current[docType]) fileRefs.current[docType]!.value = "";
-    } catch {
-      showToast("Upload failed. Try again.", "error");
-    } finally {
-      setUploading((p) => ({ ...p, [docType]: false }));
-    }
-  };
-
-  const handleExpiryOnly = async (docType: DocType) => {
-    if (!selectedCar || !expiryEdits[docType]) return;
-    setUploading((p) => ({ ...p, [docType]: true }));
-    try {
-      const fd = new FormData();
-      fd.append("expiry", expiryEdits[docType]);
-      await adminCarsApi.uploadDocument(selectedCar._id, docType, fd);
-      showToast("Expiry date updated!");
-      await refreshCar(selectedCar._id);
-    } catch {
-      showToast("Update failed.", "error");
-    } finally {
-      setUploading((p) => ({ ...p, [docType]: false }));
-    }
-  };
+  // Matches car name, registration number (spaces/dashes ignored) or a
+  // document's name, e.g. "insurance" lists every car's insurance.
+  const norm = (v: string) => v.toLowerCase().replace(/[\s-]/g, "");
+  const q = norm(query.trim());
+  const results = !q ? [] : cars.flatMap((car) => {
+    const carMatch = norm(car.name || "").includes(q) || norm(car.registrationNo || "").includes(q);
+    const docsMatched = DOC_TYPES.filter((d) => norm(d.label).includes(q) || norm(d.key).includes(q));
+    if (!carMatch && !docsMatched.length) return [];
+    return [{ car, docs: carMatch ? [...DOC_TYPES] : docsMatched }];
+  });
 
   const openSendModal = async () => {
     if (!selectedCar) return;
@@ -201,6 +165,56 @@ export default function CarDocumentsPage() {
         )}
       </div>
 
+      {/* Search */}
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-5">
+        <label htmlFor="doc-search" className="block text-xs font-semibold text-[#4A4A6A] mb-2">Search</label>
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
+          <input id="doc-search" value={query} onChange={(e) => setQuery(e.target.value)}
+            placeholder="Car name, registration number or document (e.g. Insurance, PUC)"
+            className="w-full pl-9 pr-9 py-3 border border-[#E4E5EF] rounded-xl bg-[#F8F9FC] text-sm outline-none focus:border-[#E8540A]" />
+          {query && (
+            <button onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9090A8] hover:text-[#0F0F1A]"><X size={15} /></button>
+          )}
+        </div>
+      </div>
+
+      {q && (
+        <div className="bg-white rounded-2xl border border-[#E4E5EF] overflow-hidden">
+          <p className="px-5 py-3 text-xs font-semibold text-[#4A4A6A] border-b border-[#E4E5EF]">
+            {results.length} {results.length === 1 ? "car" : "cars"} found · click a car to manage its documents
+          </p>
+          {results.length === 0 ? (
+            <p className="p-10 text-center text-sm text-[#9090A8]">No car or document matches &ldquo;{query}&rdquo;</p>
+          ) : (
+            <ul className="divide-y divide-[#E4E5EF] max-h-[60vh] overflow-y-auto">
+              {results.map(({ car, docs: shown }, i) => (
+                <li key={car._id}>
+                  <button onClick={() => handleSelectCar(car)} className="w-full text-left px-5 py-3.5 hover:bg-[#FFF3ED] transition-colors">
+                    <div className="flex items-center gap-3">
+                      <span className="w-6 h-6 shrink-0 rounded-md bg-[#F1F2F7] text-[10px] font-bold text-[#4A4A6A] flex items-center justify-center">{i + 1}</span>
+                      <span className="font-semibold text-sm text-[#0F0F1A]">{car.name}</span>
+                      <span className="font-mono text-xs text-[#9090A8]">{car.registrationNo}</span>
+                    </div>
+                    <div className="mt-2 ml-9 flex flex-wrap gap-1.5">
+                      {shown.map(({ key, label }) => {
+                        const doc = car.documents?.[key];
+                        return (
+                          <span key={key} className="inline-flex items-center gap-1.5 rounded-lg border border-[#E4E5EF] px-2 py-1 text-[11px] text-[#4A4A6A]">
+                            {label} {statusBadge(docStatus(doc))}
+                            {doc?.expiry && <span className="text-[#9090A8]">{new Date(doc.expiry).toLocaleDateString("en-IN")}</span>}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
       {/* Car Selector */}
       <div className="bg-white rounded-2xl border border-[#E4E5EF] p-5">
         <label className="block text-xs font-semibold text-[#4A4A6A] mb-2">Select Car</label>
@@ -243,7 +257,7 @@ export default function CarDocumentsPage() {
       </div>
 
       {/* No car selected */}
-      {!selectedCar && (
+      {!selectedCar && !q && (
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-16 text-center">
           <div className="w-16 h-16 rounded-2xl bg-[#F8F9FC] flex items-center justify-center mx-auto mb-4">
             <FileText size={28} className="text-[#9090A8]" />
@@ -253,106 +267,9 @@ export default function CarDocumentsPage() {
         </div>
       )}
 
-      {/* Document Cards */}
-      {selectedCar && (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {DOC_TYPES.map(({ key, label, color }) => {
-            const doc = docs?.[key];
-            const status = docStatus(doc);
-            const isUploading = uploading[key];
-            const expiry = doc?.expiry ? new Date(doc.expiry).toISOString().split("T")[0] : "";
-            const daysLeft = doc?.expiry
-              ? Math.ceil((new Date(doc.expiry).getTime() - Date.now()) / 86400000)
-              : null;
-
-            return (
-              <div key={`${selectedCar._id}-${key}`} className="bg-white rounded-2xl border border-[#E4E5EF] p-5 space-y-4">
-                {/* Title */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="w-8 h-8 rounded-lg flex items-center justify-center"
-                      style={{ background: `${color}18` }}
-                    >
-                      <FileText size={15} style={{ color }} />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-[#0F0F1A]">{label}</p>
-                      {daysLeft !== null && (
-                        <p className={cn("text-[10px]", daysLeft < 0 ? "text-[#EF4444]" : daysLeft <= 30 ? "text-[#F59E0B]" : "text-[#10B981]")}>
-                          {daysLeft < 0 ? `Expired ${Math.abs(daysLeft)}d ago` : `${daysLeft}d left`}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  {statusBadge(status)}
-                </div>
-
-                {/* Existing doc preview */}
-                {doc?.url && (
-                  <a
-                    href={doc.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-3 py-2 bg-[#F8F9FC] border border-[#E4E5EF] rounded-xl text-xs font-medium text-[#0F0F1A] hover:border-[#E8540A] transition-colors"
-                  >
-                    <ExternalLink size={12} className="text-[#E8540A]" />
-                    View Current Document
-                  </a>
-                )}
-
-                {/* Upload */}
-                <div className="space-y-2">
-                  <input
-                    ref={(el) => { fileRefs.current[key] = el; }}
-                    type="file"
-                    accept="image/*,.pdf"
-                    className="hidden"
-                    id={`file-${key}`}
-                    onChange={() => { }}
-                  />
-                  <label
-                    htmlFor={`file-${key}`}
-                    className="flex items-center gap-2 w-full px-3 py-2.5 border-2 border-dashed border-[#E4E5EF] rounded-xl text-xs text-[#9090A8] hover:border-[#E8540A] hover:text-[#E8540A] cursor-pointer transition-colors justify-center"
-                  >
-                    <Upload size={13} />
-                    {doc?.url ? "Replace document" : "Upload document"} (PDF / Image)
-                  </label>
-
-                  {/* Expiry date */}
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="date"
-                      defaultValue={expiry}
-                      onChange={(e) => setExpiryEdits((p) => ({ ...p, [key]: e.target.value }))}
-                      className="flex-1 text-xs px-3 py-2 border border-[#E4E5EF] rounded-xl focus:outline-none focus:border-[#E8540A] bg-[#F8F9FC]"
-                    />
-                    <button
-                      onClick={() => handleExpiryOnly(key)}
-                      disabled={!expiryEdits[key] || isUploading}
-                      className="px-3 py-2 text-xs bg-[#F8F9FC] border border-[#E4E5EF] rounded-xl hover:border-[#E8540A] disabled:opacity-40 transition-colors"
-                    >
-                      Save Date
-                    </button>
-                  </div>
-
-                  <button
-                    onClick={() => handleUpload(key)}
-                    disabled={isUploading}
-                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-semibold text-white transition-colors"
-                    style={{ background: isUploading ? "#c4c4c4" : color }}
-                  >
-                    {isUploading ? (
-                      <><Loader2 size={13} className="animate-spin" /> Uploading...</>
-                    ) : (
-                      <><Upload size={13} /> Upload {label}</>
-                    )}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {/* Documents for the selected car */}
+      {selectedCar && !q && (
+        <CarDocumentsLive key={selectedCar._id} carId={selectedCar._id} documents={(selectedCar.documents || {}) as CarDocs} onChange={handleDocsChange} />
       )}
 
       {/* Send to Customer Modal */}
