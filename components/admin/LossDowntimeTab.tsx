@@ -17,6 +17,14 @@ interface DowntimeData {
   method: string;
 }
 
+const duration = (days: number) => {
+  const hours = Math.round(days * 24);
+  const d = Math.floor(hours / 24);
+  const h = hours % 24;
+  if (d === 0) return `${h} h`;
+  return h === 0 ? `${d} d` : `${d} d ${h} h`;
+};
+
 const th = "px-4 py-3 text-left text-[10px] font-bold uppercase tracking-widest text-[#9090A8] whitespace-nowrap";
 const td = "px-4 py-3 text-sm whitespace-nowrap";
 
@@ -66,14 +74,14 @@ export default function LossDowntimeTab({ from, to }: { from: string; to: string
         <h3 className="font-bold font-syne text-[#0F0F1A] px-5 pt-5 pb-3">By Vehicle</h3>
         <div className="overflow-x-auto">
           <table className="w-full">
-            <thead><tr className="bg-[#F8F9FC] border-y border-[#E4E5EF]">{["Vehicle", "Periods", "Days", "Income Lost"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+            <thead><tr className="bg-[#F8F9FC] border-y border-[#E4E5EF]">{["Vehicle", "Periods", "Duration", "Income Lost"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
             <tbody>
               {data.byCar.map((c) => (
                 <tr key={`${c.vehicleType}-${c.car._id}`} onClick={() => router.push(c.vehicleType === "tempo" ? "/admin/tempo-admin" : `/admin/cars/${c.car._id}/maintenance`)} title={c.vehicleType === "tempo" ? "Open Tempo Admin" : "Open this car's maintenance log"}
                   className="border-b border-[#E4E5EF] cursor-pointer hover:bg-[#FFF3ED] transition-colors">
                   <td className={td}><p className="font-semibold text-[#0F0F1A]">{c.car.name}</p><p className="text-xs text-[#9090A8]">{c.car.registrationNo}{c.vehicleType === "tempo" ? " · Tempo" : ""}</p></td>
                   <td className={td + " text-[#4A4A6A]"}>{c.periods}</td>
-                  <td className={td + " text-[#4A4A6A]"}>{c.days}</td>
+                  <td className={td + " text-[#4A4A6A]"}>{duration(c.days)}</td>
                   <td className={td + " font-semibold text-[#B91C1C]"}>{rupees(c.lostIncome)}</td>
                 </tr>
               ))}
@@ -88,7 +96,7 @@ export default function LossDowntimeTab({ from, to }: { from: string; to: string
           <h3 className="font-bold font-syne text-[#0F0F1A] px-5 pt-5 pb-3">Periods</h3>
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead><tr className="bg-[#F8F9FC] border-y border-[#E4E5EF]">{["Vehicle", "From", "To", "Reason", "Days", "Per Day", "Income Lost"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+              <thead><tr className="bg-[#F8F9FC] border-y border-[#E4E5EF]">{["Vehicle", "From", "To", "Reason", "Duration", "Per Day", "Income Lost"].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
               <tbody>
                 {data.entries.map((e) => (
                   <tr key={e._id} onClick={() => router.push(e.vehicleType === "tempo" ? "/admin/tempo-admin" : `/admin/cars/${e.car._id}/maintenance`)} title={e.vehicleType === "tempo" ? "Open Tempo Admin" : "Open this car's maintenance log"}
@@ -99,7 +107,7 @@ export default function LossDowntimeTab({ from, to }: { from: string; to: string
                       {e.ongoing ? <span className="font-bold text-[#B45309]">Still off{e.plannedTo ? ` · back ${fmtDate(e.plannedTo)}` : ""}</span> : <span className="text-[#4A4A6A]">{fmtDate(e.to ?? undefined)}</span>}
                     </td>
                     <td className="px-4 py-3 text-sm text-[#4A4A6A] max-w-[220px] truncate" title={e.reason}>{e.reason || "—"}</td>
-                    <td className={td + " text-[#4A4A6A]"}>{e.days}</td>
+                    <td className={td + " text-[#4A4A6A]"}>{duration(e.days)}</td>
                     <td className={td + " text-[#4A4A6A]"}>{rupees(e.ratePerDay)}{e.basis === "fleet" && <span className="text-[10px] text-[#9090A8]"> fleet avg</span>}</td>
                     <td className={td + " font-semibold text-[#B91C1C]"}>{rupees(e.lostIncome)}</td>
                   </tr>
