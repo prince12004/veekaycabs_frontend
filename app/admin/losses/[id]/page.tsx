@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft, Loader2, Pencil, Trash2, Plus, X, FileText, Car, User, CalendarDays, Ban, RotateCcw, Wrench, BellRing,
+  ArrowLeft, Loader2, Pencil, Trash2, Plus, X, FileText, Car, User, CalendarDays, Ban, RotateCcw, Wrench,
 } from "lucide-react";
 import InsuranceClaimCard from "@/components/admin/InsuranceClaimCard";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
@@ -58,12 +58,18 @@ export default function LossDetailPage() {
 
   const sendReminder = async () => {
     if (!r) return;
+    if (!window.confirm(`Send the payment reminder on WhatsApp to ${r.userId?.name ?? "this customer"} (${rupees(r.outstanding)})?`)) return;
     setReminding(true);
     try {
       await lossesApi.remind(r._id);
       toast.success("Reminder sent on WhatsApp");
       load();
-    } catch (err) { toast.error(errMsg(err, "Failed to send reminder")); } finally { setReminding(false); }
+    } catch (err) {
+      const msg = errMsg(err, "Failed to send reminder");
+      const link = whatsappReminderLink(r);
+      if (link && window.confirm(`${msg}\n\nOpen WhatsApp with the message instead?`)) window.open(link, "_blank", "noopener,noreferrer");
+      else toast.error(msg);
+    } finally { setReminding(false); }
   };
 
   const addRecovery = async (allowExcess = false) => {
@@ -377,20 +383,17 @@ export default function LossDetailPage() {
               ) : <span>No customer</span>}
             </div>
             {r.outstanding > 0 && !r.companyLiability && r.userId && (
-              <>
-                {waLink && (
-                  <a href={waLink} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
-                    <WhatsAppIcon size={15} /> Remind on WhatsApp
-                  </a>
-                )}
-                {remindersOn && editable && (
-                  <button onClick={sendReminder} disabled={reminding}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#25D366] text-[#128C7E] text-xs font-bold disabled:opacity-60">
-                    {reminding ? <Loader2 size={13} className="animate-spin" /> : <BellRing size={13} />} Send automatically
-                  </button>
-                )}
-              </>
+              waLink && (remindersOn && editable ? (
+                <button onClick={sendReminder} disabled={reminding}
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold disabled:opacity-60">
+                  {reminding ? <Loader2 size={14} className="animate-spin" /> : <WhatsAppIcon size={15} />} Send WhatsApp Reminder
+                </button>
+              ) : (
+                <a href={waLink} target="_blank" rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
+                  <WhatsAppIcon size={15} /> Remind on WhatsApp
+                </a>
+              ))
             )}
             {!r.companyLiability && r.userId && (
               <LossPaymentLinks lossId={r._id} canSend={r.outstanding > 0} onPaid={load} />

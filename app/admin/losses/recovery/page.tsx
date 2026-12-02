@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2, RefreshCw, HandCoins, Eye, BellRing, Link as LinkIcon } from "lucide-react";
+import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
 import { canAdd, canEdit } from "@/lib/adminPermissions";
@@ -57,14 +57,20 @@ function RecoveryQueue() {
   }, [type]);
   useEffect(() => { load(); }, [load]);
 
+  // Sends the approved reminder template straight from the server. If that
+  // fails, offers to open WhatsApp with the same message instead.
   const remind = async (r: LossRecord) => {
+    if (!window.confirm(`Send the payment reminder on WhatsApp to ${r.userId?.name ?? "this customer"} (${rupees(r.outstanding)})?`)) return;
     setSendingId(r._id);
     try {
       await lossesApi.remind(r._id);
       toast.success(`Reminder sent to ${r.userId?.name ?? "customer"}`);
       load();
     } catch (err) {
-      toast.error((err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to send reminder");
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || "Failed to send reminder";
+      const link = whatsappReminderLink(r);
+      if (link && window.confirm(`${msg}\n\nOpen WhatsApp with the message instead?`)) window.open(link, "_blank", "noopener,noreferrer");
+      else toast.error(msg);
     } finally {
       setSendingId(null);
     }
@@ -147,24 +153,23 @@ function RecoveryQueue() {
                       <td className="px-4 py-3.5"><LossStatusBadge status={r.status} /></td>
                       <td className="px-4 py-3.5">
                         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          {remindersOn && canEdit("lossManagement") && (
-                            <button onClick={() => remind(r)} disabled={sendingId === r._id} title="Send WhatsApp reminder now"
-                              className="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#15803D] hover:bg-[#15803D] hover:text-white transition-colors flex items-center justify-center disabled:opacity-50">
-                              {sendingId === r._id ? <Loader2 size={13} className="animate-spin" /> : <BellRing size={13} />}
-                            </button>
-                          )}
                           {canLink && (
                             <button onClick={() => setLinkFor(r._id)} title="Send a Razorpay payment link"
                               className="w-8 h-8 rounded-lg bg-[#E0E7FF] text-[#3730A3] hover:bg-[#3730A3] hover:text-white transition-colors flex items-center justify-center">
                               <LinkIcon size={13} />
                             </button>
                           )}
-                          {wa && (
+                          {wa && (remindersOn && canEdit("lossManagement") ? (
+                            <button onClick={() => remind(r)} disabled={sendingId === r._id} title="Send WhatsApp reminder"
+                              className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center disabled:opacity-50">
+                              {sendingId === r._id ? <Loader2 size={14} className="animate-spin" /> : <WhatsAppIcon size={16} />}
+                            </button>
+                          ) : (
                             <a href={wa} target="_blank" rel="noopener noreferrer" title="Send reminder on WhatsApp"
                               className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center">
                               <WhatsAppIcon size={16} />
                             </a>
-                          )}
+                          ))}
                           <Link href={`/admin/losses/${r._id}`} title="Open — record a payment here"
                             className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
                             <Eye size={13} />
