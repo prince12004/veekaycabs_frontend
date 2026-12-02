@@ -3,25 +3,15 @@
 import { useCallback, useEffect, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2, RefreshCw, HandCoins, Eye, MessageCircle, BellRing, Link as LinkIcon } from "lucide-react";
+import { Loader2, RefreshCw, HandCoins, Eye, BellRing, Link as LinkIcon } from "lucide-react";
+import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
 import { canAdd, canEdit } from "@/lib/adminPermissions";
 import toast from "react-hot-toast";
 import { lossesApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import LossStatusBadge from "@/components/admin/LossStatusBadge";
-import { LOSS_TYPES, LossRecord, typeLabel, rupees, fmtDate, daysSince, vehicleOf, bookingOf } from "@/lib/losses";
-
-const waLink = (r: LossRecord) => {
-  const phone = (r.userId?.mobile || "").replace(/\D/g, "").replace(/^(\d{10})$/, "91$1");
-  if (!phone) return null;
-  const text = encodeURIComponent(
-    `Hello ${r.userId?.name ?? ""}, an amount of ${rupees(r.outstanding)} is pending against your Veekay booking` +
-    `${bookingOf(r) ? ` #${bookingOf(r)!.bookingId}` : ""} for ${typeLabel(r.type).toLowerCase()}` +
-    `${r.challan?.challanNumber ? ` (challan ${r.challan.challanNumber})` : ""}. Please clear it at the earliest.`
-  );
-  return `https://wa.me/${phone}?text=${text}`;
-};
+import { LOSS_TYPES, LossRecord, rupees, fmtDate, daysSince, vehicleOf, bookingOf, typeLabel, whatsappReminderLink } from "@/lib/losses";
 
 // Money a known customer still owes, oldest first — the follow-up list.
 // Age buckets from the dashboard's "Unrecovered Amounts by Age" (?age=…).
@@ -47,12 +37,15 @@ function RecoveryQueue() {
   const [type, setType] = useState("");
   const [loading, setLoading] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
+  const [scheduleDays, setScheduleDays] = useState<number[]>([3, 7, 15]);
   const [sendingId, setSendingId] = useState<string | null>(null);
   const [linkFor, setLinkFor] = useState<string | null>(null);
   const canLink = canAdd("paymentLinks") || canEdit("lossManagement");
 
   useEffect(() => {
-    lossesApi.reminderConfig().then(({ data }) => setRemindersOn(!!data.data?.configured)).catch(() => {});
+    lossesApi.reminderConfig()
+      .then(({ data }) => { setRemindersOn(!!data.data?.configured); if (data.data?.scheduleDays?.length) setScheduleDays(data.data.scheduleDays); })
+      .catch(() => {});
   }, []);
 
   const load = useCallback(() => {
@@ -91,7 +84,7 @@ function RecoveryQueue() {
             )}
           </p>
           <p className="text-xs text-[#9090A8] mt-0.5">
-            {remindersOn ? "Automatic WhatsApp reminders go out 3, 7 and 15 days after a loss is recorded." : "Automatic WhatsApp reminders are off until the reminder template is set up."}
+            {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off until the reminder template is set up."}
           </p>
         </div>
         <div className="flex gap-2">
@@ -129,7 +122,7 @@ function RecoveryQueue() {
               <tbody>
                 {rows.map((r, i) => {
                   const days = daysSince(r.incidentDate);
-                  const wa = waLink(r);
+                  const wa = whatsappReminderLink(r);
                   return (
                     <tr key={r._id} onClick={() => router.push(`/admin/losses/${r._id}`)}
                       className={cn("border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors cursor-pointer", i % 2 === 1 ? "bg-[#F8F9FC]/50" : "")}>
@@ -166,10 +159,10 @@ function RecoveryQueue() {
                               <LinkIcon size={13} />
                             </button>
                           )}
-                          {!remindersOn && wa && (
-                            <a href={wa} target="_blank" rel="noopener noreferrer" title="Remind on WhatsApp"
-                              className="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#15803D] hover:bg-[#15803D] hover:text-white transition-colors flex items-center justify-center">
-                              <MessageCircle size={13} />
+                          {wa && (
+                            <a href={wa} target="_blank" rel="noopener noreferrer" title="Send reminder on WhatsApp"
+                              className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center">
+                              <WhatsAppIcon size={16} />
                             </a>
                           )}
                           <Link href={`/admin/losses/${r._id}`} title="Open — record a payment here"

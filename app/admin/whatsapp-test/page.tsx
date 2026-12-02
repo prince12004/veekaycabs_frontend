@@ -1,11 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Send, CheckCircle2, XCircle, Loader2, MessageSquare, Phone } from "lucide-react";
+import { Send, CheckCircle2, XCircle, Loader2, MessageSquare, Phone, Copy, Check } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-const TEMPLATES = [
+type Template = { name: string; label: string; params: string[]; defaults: string[]; body?: string; isNew?: boolean };
+
+// Text of the payment-reminder template — create it in AiSensy exactly like this.
+// Sent by Loss Management (Recovery Queue) 3, 7 and 15 days after a loss is recorded.
+const PAYMENT_REMINDER_BODY = `Hello {{1}},
+
+This is a reminder from Veekay Cabs. An amount of Rs. {{2}} is pending towards {{3}}. Booking reference: {{4}}.
+
+Please clear it at the earliest. Reply to this message if you need the payment link or have any questions.
+
+Thank you,
+Veekay Cabs`;
+
+const TEMPLATES: Template[] = [
   {
     name: "vk_booking_confirmed",
     label: "Booking Confirmed (User)",
@@ -42,7 +55,17 @@ const TEMPLATES = [
     params: ["Customer Name", "Booking ID", "Car Name", "Reg No", "Document Name"],
     defaults: ["Rahul Kumar", "VK123456", "Maruti Swift", "MP09AB1234", "RC Book"],
   },
+  {
+    name: "vk_payment_reminder",
+    label: "Payment Reminder (Loss Management)",
+    params: ["Customer Name", "Amount Due (number only)", "Reason", "Booking ID"],
+    defaults: ["Rahul Kumar", "35,000", "pending dues", "VK123456"],
+    body: PAYMENT_REMINDER_BODY,
+    isNew: true,
+  },
 ];
+
+const CAMPAIGN_COUNT = new Set(TEMPLATES.map((t) => t.name)).size;
 
 type ResultType = { success: boolean; message: string } | null;
 
@@ -54,6 +77,15 @@ export default function WhatsAppTestPage() {
   const [textMsg, setTextMsg] = useState("");
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<ResultType>(null);
+  const [copiedName, setCopiedName] = useState<string | null>(null);
+
+  const copyBody = (t: Template) => {
+    if (!t.body) return;
+    navigator.clipboard.writeText(t.body).then(() => {
+      setCopiedName(t.name);
+      setTimeout(() => setCopiedName(null), 2000);
+    });
+  };
 
   const handleTemplateChange = (name: string) => {
     const t = TEMPLATES.find(t => t.name === name)!;
@@ -240,14 +272,35 @@ export default function WhatsAppTestPage() {
             {TEMPLATES.map(t => (
               <div key={t.name} className="flex items-center justify-between bg-[#F8F9FC] rounded-lg px-3 py-2">
                 <code className="text-xs font-bold text-[#E8540A]">{t.name}</code>
-                <span className="text-[10px] text-[#9090A8]">{t.label}</span>
+                <span className="text-[10px] text-[#9090A8]">
+                  {t.isNew && <span className="mr-1.5 px-1.5 py-0.5 rounded bg-[#E8540A] text-white font-bold">NEW</span>}
+                  {t.label}
+                </span>
               </div>
             ))}
           </div>
           <div className="mt-4 bg-[#FEF3C7] rounded-xl p-3">
             <p className="text-xs text-[#92400E] font-semibold">⚠ Set type to <strong>Ongoing</strong> — not one-time</p>
-            <p className="text-xs text-[#92400E] mt-1">Create one campaign per template (6 total including car_docs_with_file)</p>
+            <p className="text-xs text-[#92400E] mt-1">Create one campaign per template ({CAMPAIGN_COUNT} total)</p>
           </div>
+
+          {TEMPLATES.filter((t) => t.body).map((t) => (
+            <div key={t.name} className="mt-4 border border-[#E4E5EF] rounded-xl p-3 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#0F0F1A]">New template to create: <code className="text-[#E8540A]">{t.name}</code></p>
+                <button onClick={() => copyBody(t)} className="flex items-center gap-1 text-xs font-semibold text-[#7C3AED]">
+                  {copiedName === t.name ? <Check size={12} /> : <Copy size={12} />} {copiedName === t.name ? "Copied" : "Copy text"}
+                </button>
+              </div>
+              <p className="text-[10px] text-[#9090A8]">
+                In AiSensy create a <strong>Utility</strong> template with this text and 4 variables, get it approved, then create the campaign above using it.
+              </p>
+              <pre className="text-xs text-[#4A4A6A] bg-[#F8F9FC] rounded-lg p-3 whitespace-pre-wrap font-sans">{t.body}</pre>
+              <p className="text-[10px] text-[#9090A8]">
+                After the campaign works here, set <code className="bg-[#F8F9FC] px-1 rounded">AISENSY_LOSS_REMINDER_CAMPAIGN={t.name}</code> on the server and restart it. Reminders then go out automatically.
+              </p>
+            </div>
+          ))}
         </div>
       </div>
     </div>

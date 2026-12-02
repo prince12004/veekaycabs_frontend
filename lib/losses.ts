@@ -171,6 +171,47 @@ export const LINK_STATUS_META: Record<PaymentLinkStatus, { label: string; color:
   cancelled: { label: "Cancelled", color: "#4A4A6A", bg: "#F1F2F7" },
 };
 
+const REMINDER_REASON: Record<string, string> = {
+  damage: "vehicle damage",
+  accident: "accident damage",
+  challan: "a traffic challan",
+  unpaid_dues: "pending dues",
+  fuel_shortfall: "fuel shortfall",
+  theft: "missing vehicle items",
+  chargeback: "a disputed payment",
+  other: "pending charges",
+};
+
+// The standard payment-reminder message for a loss record's customer.
+export const reminderMessage = (r: LossRecord) => {
+  const name = r.userId?.name?.trim();
+  const booking = bookingOf(r);
+  const reg = vehicleOf(r)?.registrationNo;
+  const reason = `${REMINDER_REASON[r.type] ?? "pending charges"}${r.challan?.challanNumber ? ` (challan no. ${r.challan.challanNumber})` : ""}`;
+  return [
+    `Hello${name ? ` ${name}` : ""},`,
+    "",
+    `This is a reminder from Veekay Cabs. An amount of Rs. ${Math.round(r.outstanding || 0).toLocaleString("en-IN")} is pending` +
+      `${booking ? ` against your booking #${booking.bookingId}${reg ? ` (${reg})` : ""}` : ""} towards ${reason}.`,
+    "",
+    "Please clear it at the earliest. Reply to this message if you need the payment link or have any questions.",
+    "",
+    "Thank you,",
+    "Veekay Cabs",
+  ].join("\n");
+};
+
+// Opens WhatsApp (app or web) on the customer's number with the reminder
+// already typed in. Null when there's no usable mobile number.
+export const whatsappReminderLink = (r: LossRecord) => {
+  const mobile = r.userId?.mobile || "";
+  if (mobile.startsWith("google_")) return null;
+  const digits = mobile.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  const phone = digits.length === 10 ? `91${digits}` : digits;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(reminderMessage(r))}`;
+};
+
 export const rupees = (n?: number) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 
 export const fmtDate = (iso?: string) =>

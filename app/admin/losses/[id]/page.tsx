@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft, Loader2, Pencil, Trash2, Plus, X, FileText, Car, User, CalendarDays, Ban, RotateCcw, MessageCircle, Wrench, BellRing,
+  ArrowLeft, Loader2, Pencil, Trash2, Plus, X, FileText, Car, User, CalendarDays, Ban, RotateCcw, Wrench, BellRing,
 } from "lucide-react";
 import InsuranceClaimCard from "@/components/admin/InsuranceClaimCard";
+import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import LossPaymentLinks from "@/components/admin/LossPaymentLinks";
 import toast from "react-hot-toast";
 import { lossesApi } from "@/lib/api";
@@ -15,7 +16,7 @@ import LossStatusBadge from "@/components/admin/LossStatusBadge";
 import DatePicker from "@/components/ui/DatePicker";
 import {
   LossRecord, RECOVERY_SOURCES, RECOVERY_MODES, SOURCE_LABEL, typeLabel, rupees, fmtDate, lossCost, mediaUrl,
-  vehicleOf, bookingOf, bookingHref, recoveryModeLabel,
+  vehicleOf, bookingOf, bookingHref, recoveryModeLabel, whatsappReminderLink,
 } from "@/lib/losses";
 
 const errMsg = (err: unknown, fallback: string) =>
@@ -136,12 +137,7 @@ export default function LossDetailPage() {
 
   const cost = lossCost(r);
   const hasActual = r.actualCost !== undefined && r.actualCost !== null;
-  const waPhone = r.userId?.mobile ? r.userId.mobile.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1") : "";
-  const waText = encodeURIComponent(
-    `Hello ${r.userId?.name ?? ""}, an amount of ${rupees(r.outstanding)} is pending against your Veekay booking` +
-    `${bookingOf(r) ? ` #${bookingOf(r)!.bookingId}` : ""} for ${typeLabel(r.type).toLowerCase()}` +
-    `${r.challan?.challanNumber ? ` (challan ${r.challan.challanNumber})` : ""}. Please clear it at the earliest.`
-  );
+  const waLink = whatsappReminderLink(r);
 
   return (
     <div className="p-6 space-y-5">
@@ -381,17 +377,20 @@ export default function LossDetailPage() {
               ) : <span>No customer</span>}
             </div>
             {r.outstanding > 0 && !r.companyLiability && r.userId && (
-              remindersOn && editable ? (
-                <button onClick={sendReminder} disabled={reminding}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold disabled:opacity-60">
-                  {reminding ? <Loader2 size={13} className="animate-spin" /> : <BellRing size={13} />} Send WhatsApp Reminder
-                </button>
-              ) : waPhone ? (
-                <a href={`https://wa.me/${waPhone}?text=${waText}`} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
-                  <MessageCircle size={13} /> Remind on WhatsApp
-                </a>
-              ) : null
+              <>
+                {waLink && (
+                  <a href={waLink} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
+                    <WhatsAppIcon size={15} /> Remind on WhatsApp
+                  </a>
+                )}
+                {remindersOn && editable && (
+                  <button onClick={sendReminder} disabled={reminding}
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-[#25D366] text-[#128C7E] text-xs font-bold disabled:opacity-60">
+                    {reminding ? <Loader2 size={13} className="animate-spin" /> : <BellRing size={13} />} Send automatically
+                  </button>
+                )}
+              </>
             )}
             {!r.companyLiability && r.userId && (
               <LossPaymentLinks lossId={r._id} canSend={r.outstanding > 0} onPaid={load} />
