@@ -8,11 +8,16 @@ import { lossesApi, adminUsersApi } from "@/lib/api";
 import { canEdit, canView } from "@/lib/adminPermissions";
 import { rupees } from "@/lib/losses";
 
-interface Risk { outstanding: number; openCount: number; totalCount: number; totalCost: number; chargebackCount?: number; chargebackCost?: number }
+interface Risk {
+  outstanding: number;
+  openCount: number;
+  chargebackCount?: number;
+  chargebackCost?: number;
+}
 
-// Warns when a customer still owes money on loss records (damage, challans,
-// unpaid dues…). Looks the customer up by id, or by mobile while a booking is
-// being typed in. Renders nothing when they owe nothing.
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+// Warns when a customer owes money on loss records or has a chargeback. Looks them up by id or mobile.
 export default function CustomerRiskBanner({ userId, mobile }: { userId?: string; mobile?: string }) {
   const [risk, setRisk] = useState<Risk | null>(null);
   const [user, setUser] = useState<{ _id: string; name: string; isBlocked?: boolean } | null>(null);
@@ -38,6 +43,7 @@ export default function CustomerRiskBanner({ userId, mobile }: { userId?: string
   const chargebacks = risk?.chargebackCount || 0;
   if (!risk || (risk.outstanding <= 0 && chargebacks <= 0)) return null;
   const id = userId || user?._id;
+  const owes = risk.outstanding > 0;
 
   const block = async () => {
     if (!id || !window.confirm("Block this customer? They won't be able to make new bookings.")) return;
@@ -57,19 +63,19 @@ export default function CustomerRiskBanner({ userId, mobile }: { userId?: string
     <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-4 flex items-start gap-3">
       <ShieldAlert size={18} className="text-[#B91C1C] shrink-0 mt-0.5" />
       <div className="flex-1 min-w-0 text-sm">
-        {risk.outstanding > 0 && (
+        {owes && (
           <>
             <p className="font-bold text-[#B91C1C]">
               {user?.name ? `${user.name} owes` : "This customer owes"} {rupees(risk.outstanding)}
             </p>
             <p className="text-xs text-[#7F1D1D] mt-0.5">
-              Unrecovered on {risk.openCount} loss record{risk.openCount === 1 ? "" : "s"} (damage, challans or dues from earlier bookings).
+              Unrecovered on {plural(risk.openCount, "loss record")} (damage, challans or dues from earlier bookings).
             </p>
           </>
         )}
         {chargebacks > 0 && (
-          <p className={risk.outstanding > 0 ? "text-xs text-[#7F1D1D] mt-1" : "font-bold text-[#B91C1C]"}>
-            {risk.outstanding > 0 ? "Also " : `${user?.name || "This customer"} has `}disputed {chargebacks} payment{chargebacks === 1 ? "" : "s"} with their bank (chargeback, {rupees(risk.chargebackCost)}).
+          <p className={owes ? "text-xs text-[#7F1D1D] mt-1" : "font-bold text-[#B91C1C]"}>
+            {owes ? "Also " : `${user?.name || "This customer"} has `}disputed {plural(chargebacks, "payment")} with their bank (chargeback, {rupees(risk.chargebackCost)}).
           </p>
         )}
         {user?.isBlocked && <p className="text-xs text-[#7F1D1D] mt-0.5">Already blocked.</p>}
