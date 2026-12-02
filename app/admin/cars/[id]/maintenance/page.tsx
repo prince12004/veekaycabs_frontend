@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Wrench, Plus, X, Loader2, IndianRupee, Trash2, CheckCircle2, XCircle, ArrowLeft, Car } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminMaintenanceApi, adminCarsApi } from "@/lib/api";
+import LossLinkSelect, { LossLinkInline } from "@/components/admin/LossLinkSelect";
 
 const CATEGORIES = ["Service", "Fare", "Fuel", "Tyre", "Denting Painting", "Engine Work", "Other"] as const;
 
@@ -26,6 +27,7 @@ type LogEntry = {
   odometer?: number;
   remark?: string;
   date: string;
+  lossRecordId?: string;
 };
 
 type CarInfo = { _id: string; name: string; registrationNo: string; odometer?: number };
@@ -50,7 +52,7 @@ export default function CarMaintenancePage() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({
-    category: "Service", amount: "", odometer: "", remark: "",
+    category: "Service", amount: "", odometer: "", remark: "", lossRecordId: "",
     date: new Date().toISOString().slice(0, 10),
   });
 
@@ -83,7 +85,7 @@ export default function CarMaintenancePage() {
   useEffect(() => { load(); }, [load]);
 
   const openModal = () => {
-    setForm({ category: "Service", amount: "", odometer: "", remark: "", date: new Date().toISOString().slice(0, 10) });
+    setForm({ category: "Service", amount: "", odometer: "", remark: "", lossRecordId: "", date: new Date().toISOString().slice(0, 10) });
     setModalOpen(true);
   };
 
@@ -100,6 +102,7 @@ export default function CarMaintenancePage() {
         amount: Number(form.amount),
         odometer: form.odometer ? Number(form.odometer) : undefined,
         remark: form.remark || undefined,
+        lossRecordId: form.lossRecordId || undefined,
         date: form.date,
       });
       showToast("Maintenance entry added!");
@@ -216,6 +219,7 @@ export default function CarMaintenancePage() {
                     {log.category}
                   </span>
                   {log.remark && <p className="text-xs text-[#4A4A6A] mt-1.5">{log.remark}</p>}
+                  <LossLinkInline logId={log._id} carId={carId} value={log.lossRecordId} onLinked={load} />
                   <p className="text-[10px] text-[#9090A8] mt-1">
                     {new Date(log.date).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
                     {log.odometer ? ` · ${log.odometer.toLocaleString("en-IN")} km` : ""}
@@ -272,6 +276,7 @@ export default function CarMaintenancePage() {
                 <label className="block text-xs font-semibold text-[#4A4A6A] mb-1.5">Remark</label>
                 <textarea value={form.remark} onChange={(e) => setForm((f) => ({ ...f, remark: e.target.value }))} rows={3} className="w-full border border-[#E4E5EF] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#E8540A] resize-none" placeholder="e.g. Front brake pads replaced" />
               </div>
+              {carId && <LossLinkSelect carId={carId} value={form.lossRecordId} onChange={(v) => setForm((f) => ({ ...f, lossRecordId: v }))} />}
               <button
                 onClick={handleAdd}
                 disabled={saving}

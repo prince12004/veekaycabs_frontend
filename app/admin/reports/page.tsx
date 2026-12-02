@@ -16,7 +16,7 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { adminReportsApi, bookingsApi } from "@/lib/api";
+import { adminReportsApi, bookingsApi, adminTempoBookingsAPI } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import DatePicker from "@/components/ui/DatePicker";
 
@@ -33,6 +33,7 @@ interface CarRevenueRow {
   bookingCount: number;
 }
 interface SettlementRow {
+  kind?: "tempo";
   bookingId: string;
   bookingCode: string;
   customer: string;
@@ -166,7 +167,8 @@ function AdminReportsPageInner() {
     if (!confirm(`Mark the ₹${row.amount.toLocaleString("en-IN")} refund for ${row.customer} (#${row.bookingCode}) as paid?`)) return;
     setMarkingRefundId(row.bookingId);
     try {
-      await bookingsApi.markRefundPaid(row.bookingId);
+      if (row.kind === "tempo") await adminTempoBookingsAPI.markRefundPaid(row.bookingId);
+      else await bookingsApi.markRefundPaid(row.bookingId);
       toast.success("Refund marked as paid");
       fetchSettlements();
     } catch (e: any) {
@@ -524,9 +526,9 @@ function AdminReportsPageInner() {
                       </thead>
                       <tbody>
                         {pagedCollection.map((r, i) => (
-                          <tr key={r.bookingId} className="border-b border-[#E4E5EF] last:border-0 hover:bg-[#FFF3ED] transition-colors">
+                          <tr key={`${r.kind ?? "car"}-${r.bookingId}`} className="border-b border-[#E4E5EF] last:border-0 hover:bg-[#FFF3ED] transition-colors">
                             <td className="px-4 py-3 text-xs text-[#9090A8] whitespace-nowrap">{(collectionPage - 1) * PAGE_SIZE + i + 1}</td>
-                            <td className="px-4 py-3 font-mono text-xs font-bold text-[#4A4A6A] whitespace-nowrap">#{r.bookingCode}</td>
+                            <td className="px-4 py-3 font-mono text-xs font-bold text-[#4A4A6A] whitespace-nowrap">#{r.bookingCode}{r.kind === "tempo" && <span className="ml-1 text-[9px] font-bold text-[#7C3AED]">TEMPO</span>}</td>
                             <td className="px-4 py-3">
                               <p className="font-semibold text-[#0F0F1A] text-sm">{r.customer}</p>
                               <p className="text-[#9090A8] text-xs">{r.mobile}</p>
@@ -539,7 +541,7 @@ function AdminReportsPageInner() {
                             </td>
                             <td className="px-4 py-3 font-bold text-[#E8540A] text-sm whitespace-nowrap">Rs. {r.amount.toLocaleString("en-IN")}</td>
                             <td className="px-4 py-3">
-                              <Link href={`/admin/bookings/${r.bookingId}`} title="View Booking"
+                              <Link href={r.kind === "tempo" ? `/admin/tempo-admin/bookings/${r.bookingId}` : `/admin/bookings/${r.bookingId}`} title="View Booking"
                                 className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
                                 <Eye size={13} />
                               </Link>
@@ -602,9 +604,9 @@ function AdminReportsPageInner() {
                       </thead>
                       <tbody>
                         {pagedRefunds.map((r, i) => (
-                          <tr key={r.bookingId} className="border-b border-[#E4E5EF] last:border-0 hover:bg-[#FFF3ED] transition-colors">
+                          <tr key={`${r.kind ?? "car"}-${r.bookingId}`} className="border-b border-[#E4E5EF] last:border-0 hover:bg-[#FFF3ED] transition-colors">
                             <td className="px-4 py-3 text-xs text-[#9090A8] whitespace-nowrap">{(refundsPage - 1) * PAGE_SIZE + i + 1}</td>
-                            <td className="px-4 py-3 font-mono text-xs font-bold text-[#4A4A6A] whitespace-nowrap">#{r.bookingCode}</td>
+                            <td className="px-4 py-3 font-mono text-xs font-bold text-[#4A4A6A] whitespace-nowrap">#{r.bookingCode}{r.kind === "tempo" && <span className="ml-1 text-[9px] font-bold text-[#7C3AED]">TEMPO</span>}</td>
                             <td className="px-4 py-3">
                               <p className="font-semibold text-[#0F0F1A] text-sm">{r.customer}</p>
                               <p className="text-[#9090A8] text-xs">{r.mobile}</p>
@@ -613,7 +615,7 @@ function AdminReportsPageInner() {
                             <td className="px-4 py-3 font-bold text-[#1E40AF] text-sm whitespace-nowrap">Rs. {r.amount.toLocaleString("en-IN")}</td>
                             <td className="px-4 py-3">
                               <div className="flex gap-1.5">
-                                <Link href={`/admin/bookings/${r.bookingId}`} title="View Booking"
+                                <Link href={r.kind === "tempo" ? `/admin/tempo-admin/bookings/${r.bookingId}` : `/admin/bookings/${r.bookingId}`} title="View Booking"
                                   className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
                                   <Eye size={13} />
                                 </Link>

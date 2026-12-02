@@ -344,6 +344,43 @@ export const adminReportsApi = {
     adminApi.get("/api/admin/reports/team-bookings", { params }),
 };
 
+// Loss Management — loss register, recoveries, write-offs, dashboard.
+// Write-off / reverse / delete / remove-recovery are super-admin only server-side.
+export const lossesApi = {
+  list: (params?: Record<string, string | number>) => adminApi.get("/api/admin/losses", { params }),
+  summary: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/summary", { params }),
+  exportCsv: (params?: Record<string, string>) =>
+    adminApi.get("/api/admin/losses/export", { params, responseType: "blob" }),
+  recoveryQueue: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/recovery-queue", { params }),
+  get: (id: string) => adminApi.get(`/api/admin/losses/${id}`),
+  create: (formData: FormData) =>
+    adminApi.post("/api/admin/losses", formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  update: (id: string, formData: FormData) =>
+    adminApi.put(`/api/admin/losses/${id}`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  updateJson: (id: string, data: Record<string, unknown>) => adminApi.put(`/api/admin/losses/${id}`, data),
+  remove: (id: string) => adminApi.delete(`/api/admin/losses/${id}`),
+  addRecovery: (id: string, formData: FormData) =>
+    adminApi.post(`/api/admin/losses/${id}/recoveries`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  removeRecovery: (id: string, rid: string) => adminApi.delete(`/api/admin/losses/${id}/recoveries/${rid}`),
+  writeOff: (id: string, reason: string) => adminApi.post(`/api/admin/losses/${id}/write-off`, { reason }),
+  reverseWriteOff: (id: string) => adminApi.post(`/api/admin/losses/${id}/write-off/reverse`),
+  syncBooking: (bookingId: string) => adminApi.post(`/api/admin/losses/sync-booking/${bookingId}`),
+  // Phase 2
+  customerRisk: (params: { userIds?: string; mobile?: string }) =>
+    adminApi.get("/api/admin/losses/customer-risk", { params }),
+  leakage: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/leakage", { params }),
+  downtime: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/downtime", { params }),
+  reminderConfig: () => adminApi.get("/api/admin/losses/reminders/config"),
+  remind: (id: string) => adminApi.post(`/api/admin/losses/${id}/remind`),
+  listClaims: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/claims", { params }),
+  claimForLoss: (lossId: string) => adminApi.get(`/api/admin/losses/claims/by-loss/${lossId}`),
+  createClaim: (formData: FormData) =>
+    adminApi.post("/api/admin/losses/claims", formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  updateClaim: (id: string, formData: FormData) =>
+    adminApi.put(`/api/admin/losses/claims/${id}`, formData, { headers: { "Content-Type": "multipart/form-data" } }),
+  deleteClaim: (id: string) => adminApi.delete(`/api/admin/losses/claims/${id}`),
+};
+
 export const teamApi = {
   getAll: () => adminApi.get("/api/admin/team"),
   create: (name: string) => adminApi.post("/api/admin/team", { name }),
@@ -427,6 +464,37 @@ export const adminTempoBookingsAPI = {
   remove: (id: string) => adminApi.delete(`/api/admin/tempo-bookings/${id}`),
   markReceived: (id: string) =>
     adminApi.patch(`/api/admin/tempo-bookings/${id}/car-received`),
+  close: (id: string, data: Record<string, unknown>) =>
+    adminApi.patch(`/api/admin/tempo-bookings/${id}/close`, data),
+  markRefundPaid: (id: string) => adminApi.patch(`/api/admin/tempo-bookings/${id}/refund-paid`),
+  getClosingBills: (params?: Record<string, string | number>) =>
+    adminApi.get("/api/admin/tempo-bookings/closing-bills", { params }),
+  // Final-bill PDF → customer on WhatsApp
+  sendClosingBillWhatsApp: (id: string, file: Blob) => {
+    const formData = new FormData();
+    formData.append("file", file, "final-bill.pdf");
+    return adminApi.post(`/api/admin/tempo-bookings/${id}/closing-bill/send-whatsapp`, formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+  // Pickup / return photos and the AI pickup-vs-return comparison
+  getMedia: (id: string) => adminApi.get(`/api/admin/tempo-bookings/${id}/media`),
+  uploadMedia: (id: string, formData: FormData) =>
+    adminApi.post(`/api/admin/tempo-bookings/${id}/media`, formData, { headers: { "Content-Type": "multipart/form-data" }, timeout: 120000 }),
+  deleteMedia: (id: string, mediaId: string, url: string) =>
+    adminApi.delete(`/api/admin/tempo-bookings/${id}/media/${mediaId}`, { data: { url } }),
+  runDentDetection: (id: string, force = false) =>
+    adminApi.post(`/api/admin/tempo-bookings/${id}/dent-detection`, { force }, { timeout: 120000 }),
+};
+
+// Razorpay payment links — for booking balances, loss recoveries, or anything else.
+export const paymentLinksApi = {
+  list: (params?: Record<string, string>) => adminApi.get("/api/admin/payment-links", { params }),
+  prefill: (params: { lossRecordId?: string; bookingCode?: string }) =>
+    adminApi.get("/api/admin/payment-links/prefill", { params }),
+  create: (data: Record<string, unknown>) => adminApi.post("/api/admin/payment-links", data),
+  refresh: (id: string) => adminApi.post(`/api/admin/payment-links/${id}/refresh`),
+  cancel: (id: string) => adminApi.post(`/api/admin/payment-links/${id}/cancel`),
 };
 
 export const adminTempoSeoAPI = {

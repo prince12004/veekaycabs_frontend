@@ -54,6 +54,8 @@ const SECTIONS: SectionDef[] = [
 
   { key: "refunds",             label: "Refunds",                group: "Finance",       ops: ["view","edit"] as const },
   { key: "paymentLinks",        label: "Payment Links",          group: "Finance",       ops: ["view","add"] as const },
+  // Write-offs, deleting records and removing recoveries stay super-admin only.
+  { key: "lossManagement",      label: "Loss Management",        group: "Finance",       ops: ["view","add","edit"] as const },
 
   { key: "gpsTracking",         label: "GPS Tracking",           group: "Operations",    ops: ["view"] as const },
   { key: "publicDisplay",       label: "Public Display",         group: "Operations",    ops: ["view"] as const },
@@ -102,7 +104,7 @@ const ROLES = [
       carListing: true, addCar: true, carDocuments: true, carMaintenance: true, vehicleVerification: true,
       allBookings: true, offlineBooking: true, arrivals: true, closingBills: true,
       userList: true, kycReview: true,
-      refunds: true, paymentLinks: true,
+      refunds: true, paymentLinks: true, lossManagement: true,
       gpsTracking: true, publicDisplay: true, reports: true,
       blogs: true, slider: true, offers: true, testimonials: true, policyPages: true,
       coupons: true, cities: true, contactRequests: true, seoPages: true,

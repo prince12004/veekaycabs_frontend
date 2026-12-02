@@ -121,6 +121,7 @@ export interface ClosingBillData {
     pickupCharges: number;
     dropCharges: number;
     fastagStateTax: number;
+    parkingCharges?: number; // Tempo bills only
     allStateChallan: number;
     overspeedingFine: number;
     fuelCharges: number;
@@ -155,6 +156,7 @@ export default function ClosingBillDocument({ data }: { data: ClosingBillData })
     ...(charges.pickupCharges > 0 ? [["Pickup Charges", charges.pickupCharges] as [string, number]] : []),
     ...(charges.dropCharges > 0 ? [["Drop Charges", charges.dropCharges] as [string, number]] : []),
     ...(charges.fastagStateTax > 0 ? [["Fastag / State Tax", charges.fastagStateTax] as [string, number]] : []),
+    ...((charges.parkingCharges || 0) > 0 ? [["Parking", charges.parkingCharges || 0] as [string, number]] : []),
     ...(charges.allStateChallan > 0 ? [["All State Challan", charges.allStateChallan] as [string, number]] : []),
     ...(charges.overspeedingFine > 0 ? [["Overspeeding Fine", charges.overspeedingFine] as [string, number]] : []),
     ...(charges.fuelCharges > 0 ? [["Fuel Charges", charges.fuelCharges] as [string, number]] : []),

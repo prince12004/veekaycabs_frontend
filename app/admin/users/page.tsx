@@ -6,7 +6,7 @@ import {
   XCircle, X, Loader2, RefreshCw, Phone, Mail, Calendar,
   FileText, Car, ChevronLeft, ChevronRight, Pencil, Save, Download, Trash2,
 } from "lucide-react";
-import { adminUsersApi } from "@/lib/api";
+import { adminUsersApi, lossesApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import { cn } from "@/lib/utils";
 import { canDelete } from "@/lib/adminPermissions";
@@ -78,6 +78,9 @@ export default function AdminUsersPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [canDeleteUser, setCanDeleteUser] = useState(false);
+  // What each listed customer still owes on loss records (Loss Management).
+  const [owed, setOwed] = useState<Record<string, number>>({});
+  const [disputed, setDisputed] = useState<Record<string, number>>({});
   const searchTimer = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => { setCanDeleteUser(canDelete("userList")); }, []);
@@ -90,9 +93,19 @@ export default function AdminUsersPage() {
     if (kyc !== "all") params.kycStatus = kyc;
     adminUsersApi.getAll(params)
       .then(({ data }) => {
-        setUsers(data.data || []);
+        const rows: UserRow[] = data.data || [];
+        setUsers(rows);
         setTotal(data.total || 0);
         setTotalPages(data.pages || 1);
+        if (rows.length) {
+          lossesApi.customerRisk({ userIds: rows.map((u) => u._id).join(",") })
+            .then(({ data: risk }) => {
+              const entries = Object.entries(risk.data || {}) as [string, { outstanding: number; chargebackCount?: number }][];
+              setOwed(Object.fromEntries(entries.map(([id, v]) => [id, v.outstanding])));
+              setDisputed(Object.fromEntries(entries.map(([id, v]) => [id, v.chargebackCount || 0])));
+            })
+            .catch(() => { setOwed({}); setDisputed({}); });
+        }
       })
       .catch(() => toast.error("Failed to load users"))
       .finally(() => setLoading(false));
@@ -307,6 +320,16 @@ export default function AdminUsersPage() {
                         <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full", user.isBlocked ? "bg-[#FEE2E2] text-[#991B1B]" : "bg-[#D1FAE5] text-[#065F46]")}>
                           {user.isBlocked ? "Blocked" : "Active"}
                         </span>
+                        {(owed[user._id] || 0) > 0 && (
+                          <span title="Unrecovered losses (damage, challans, dues)" className="block mt-1 text-[10px] font-bold text-[#B91C1C] whitespace-nowrap">
+                            Owes ₹{Math.round(owed[user._id]).toLocaleString("en-IN")}
+                          </span>
+                        )}
+                        {(disputed[user._id] || 0) > 0 && (
+                          <span title="Customer disputed a payment with their bank" className="block mt-1 text-[10px] font-bold text-[#B45309] whitespace-nowrap">
+                            Chargeback ×{disputed[user._id]}
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex gap-2">

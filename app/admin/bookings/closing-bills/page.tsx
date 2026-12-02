@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Search, Eye, ChevronLeft, ChevronRight, Loader2, FileText, RefreshCw } from "lucide-react";
-import { bookingsApi } from "@/lib/api";
+import { bookingsApi, adminTempoBookingsAPI } from "@/lib/api";
 import DatePicker from "@/components/ui/DatePicker";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
@@ -52,6 +52,7 @@ export default function ClosingBillsPage() {
   const [grandTotal, setGrandTotal] = useState(0);
   const [totals, setTotals] = useState({ due: 0, refund: 0 });
   const [amountFilter, setAmountFilter] = useState<"all" | "due" | "refund">("all");
+  const [vehicle, setVehicle] = useState<"car" | "tempo">("car");
 
   // Filtering (search/date/settlement tile) all happens server-side now, so
   // "Due"/"Refund Pending" reflect every matching closing bill — not just
@@ -63,7 +64,7 @@ export default function ClosingBillsPage() {
     if (dateFrom) params.from = dateFrom;
     if (dateTo) params.to = dateTo;
     if (amountFilter !== "all") params.settlementType = amountFilter;
-    bookingsApi.getClosingBills(params)
+    (vehicle === "tempo" ? adminTempoBookingsAPI.getClosingBills(params) : bookingsApi.getClosingBills(params))
       .then(({ data }) => {
         setRows(data.data || []);
         setTotal(data.total || 0);
@@ -73,9 +74,9 @@ export default function ClosingBillsPage() {
       })
       .catch(() => toast.error("Failed to load closing bills"))
       .finally(() => setLoading(false));
-  }, [search, dateFrom, dateTo, amountFilter]);
+  }, [search, dateFrom, dateTo, amountFilter, vehicle]);
 
-  useEffect(() => { setPage(1); load(1); }, [dateFrom, dateTo, amountFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setPage(1); load(1); }, [dateFrom, dateTo, amountFilter, vehicle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const t = setTimeout(() => { setPage(1); load(1); }, 400);
@@ -89,7 +90,13 @@ export default function ClosingBillsPage() {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A] font-syne">Closing Bills</h1>
-          <p className="text-[#9090A8] text-sm">{grandTotal} closed bookings · final settlement bills</p>
+          <p className="text-[#9090A8] text-sm">{grandTotal} closed {vehicle === "tempo" ? "Tempo " : ""}bookings · final settlement bills</p>
+          <div className="flex gap-1 bg-white border border-[#E4E5EF] p-1 rounded-xl mt-3 w-fit">
+            {([["car", "Cars"], ["tempo", "Tempo Travellers"]] as const).map(([k, l]) => (
+              <button key={k} onClick={() => { setVehicle(k); setAmountFilter("all"); }}
+                className={cn("px-4 py-1.5 rounded-lg text-sm font-semibold transition-all", vehicle === k ? "bg-[#E8540A] text-white" : "text-[#4A4A6A] hover:bg-[#F8F9FC]")}>{l}</button>
+            ))}
+          </div>
         </div>
         <button onClick={() => load(page)} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E5EF] text-xs font-semibold text-[#4A4A6A] hover:bg-[#F8F9FC]">
           <RefreshCw size={12} /> Refresh
@@ -169,7 +176,7 @@ export default function ClosingBillsPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-[#F8F9FC] border-b border-[#E4E5EF]">
-                  {["Booking ID", "Customer", "Car", "Closed On", "Total Charges", "Advance Paid", "Settlement", "Actions"].map(h => (
+                  {["Booking ID", "Customer", vehicle === "tempo" ? "Tempo" : "Car", "Closed On", "Total Charges", "Advance Paid", "Settlement", "Actions"].map(h => (
                     <th key={h} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-widest text-[#9090A8] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -193,7 +200,7 @@ export default function ClosingBillsPage() {
                       <SettlementBadge amount={r.closingBill.settlementAmount ?? 0} refundPaid={r.closingBill.refundPaid} />
                     </td>
                     <td className="px-4 py-3.5">
-                      <Link href={`/admin/bookings/${r._id}`} title="View Booking"
+                      <Link href={vehicle === "tempo" ? `/admin/tempo-admin/bookings/${r._id}` : `/admin/bookings/${r._id}`} title="View Booking"
                         className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
                         <Eye size={13} />
                       </Link>

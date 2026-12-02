@@ -1,194 +1,212 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Copy, Link as LinkIcon, CheckCircle, Clock, XCircle, Search, Phone, IndianRupee, X } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { Plus, Copy, CheckCircle, Search, Loader2, RefreshCw, Link as LinkIcon, Ban, MessageCircle } from "lucide-react";
+import toast from "react-hot-toast";
+import { paymentLinksApi } from "@/lib/api";
+import { canAdd } from "@/lib/adminPermissions";
 import { cn } from "@/lib/utils";
+import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
+import { LINK_STATUS_META, PaymentLinkRow, PaymentLinkStatus, rupees, fmtDate } from "@/lib/losses";
 
-const PAYMENT_LINKS = [
-  { id: "PAY_LNK_001", bookingId: "DL_HyundaiI20_SumitK_5512_2026", customer: "Sumit Kapoor", mobile: "76543 21098", amount: 1280, description: "Balance payment — Hyundai i20 booking", status: "pending", createdOn: "Jun 15, 2026", expiresOn: "Jun 22, 2026", url: "https://rzp.io/l/aBcD1234" },
-  { id: "PAY_LNK_002", bookingId: "OFF_003", customer: "Manish Gupta", mobile: "8800112233", amount: 4500, description: "50% advance — Toyota Glanza offline booking", status: "paid", createdOn: "Jun 14, 2026", expiresOn: "Jun 21, 2026", url: "https://rzp.io/l/EfGh5678" },
-  { id: "PAY_LNK_003", bookingId: "DL_HondaCity_PriyaM_9912_2026", customer: "Priya Mehta", mobile: "65432 10987", amount: 500, description: "Penalty — Car returned with damage", status: "expired", createdOn: "Jun 8, 2026", expiresOn: "Jun 15, 2026", url: "https://rzp.io/l/IjKl9012" },
-];
-
-const STATUS_CFG: Record<string, { label: string; bg: string; text: string; icon: React.ElementType }> = {
-  pending: { label: "Pending", bg: "#FEF3C7", text: "#92400E", icon: Clock },
-  paid: { label: "Paid", bg: "#D1FAE5", text: "#065F46", icon: CheckCircle },
-  expired: { label: "Expired", bg: "#FEE2E2", text: "#991B1B", icon: XCircle },
-};
-
-interface NewLink { customer: string; mobile: string; bookingId: string; amount: string; description: string; expires: string }
-const emptyLink: NewLink = { customer: "", mobile: "", bookingId: "", amount: "", description: "", expires: "" };
+const errMsg = (err: unknown, fallback: string) =>
+  (err as { response?: { data?: { message?: string } } })?.response?.data?.message || fallback;
 
 export default function PaymentLinksPage() {
-  const [links, setLinks] = useState(PAYMENT_LINKS);
+  const [rows, setRows] = useState<PaymentLinkRow[]>([]);
+  const [totals, setTotals] = useState({ pendingAmount: 0, pendingCount: 0, collected: 0, expiredCount: 0 });
+  const [configured, setConfigured] = useState(true);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("");
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState<NewLink>(emptyLink);
   const [copied, setCopied] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const canCreate = canAdd("paymentLinks");
 
-  const filtered = links.filter(l => {
-    const s = search.toLowerCase();
-    return !s || l.customer.toLowerCase().includes(s) || l.bookingId.toLowerCase().includes(s) || l.id.toLowerCase().includes(s);
-  });
+  const load = useCallback(() => {
+    setLoading(true);
+    const p: Record<string, string> = {};
+    if (search.trim()) p.search = search.trim();
+    if (status) p.status = status;
+    paymentLinksApi.list(p)
+      .then(({ data }) => { setRows(data.data || []); setTotals(data.totals); setConfigured(data.configured !== false); })
+      .catch(() => toast.error("Failed to load payment links"))
+      .finally(() => setLoading(false));
+  }, [search, status]);
 
-  const copyLink = (url: string, id: string) => {
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(id);
-      setTimeout(() => setCopied(null), 2000);
-    });
+  useEffect(() => { load(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const t = setTimeout(load, 400);
+    return () => clearTimeout(t);
+  }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const copy = (r: PaymentLinkRow) => {
+    if (!r.link) return;
+    navigator.clipboard.writeText(r.link).then(() => { setCopied(r._id); setTimeout(() => setCopied(null), 2000); });
   };
 
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    const newLink = {
-      id: `PAY_LNK_00${links.length + 1}`,
-      bookingId: form.bookingId || "MANUAL",
-      customer: form.customer,
-      mobile: form.mobile,
-      amount: Number(form.amount),
-      description: form.description,
-      status: "pending",
-      createdOn: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-      expiresOn: form.expires,
-      url: `https://rzp.io/l/${Math.random().toString(36).substring(2, 10)}`,
-    };
-    setLinks(prev => [newLink, ...prev]);
-    setForm(emptyLink);
-    setShowCreate(false);
+  const refresh = async (r: PaymentLinkRow) => {
+    setBusyId(r._id);
+    try {
+      const { data } = await paymentLinksApi.refresh(r._id);
+      toast.success(data.data?.status === "paid" ? "Paid — recorded" : `Still ${LINK_STATUS_META[data.data?.status as PaymentLinkStatus]?.label.toLowerCase() ?? "pending"}`);
+      load();
+    } catch (err) { toast.error(errMsg(err, "Could not check with Razorpay")); } finally { setBusyId(null); }
   };
 
-  const update = (f: keyof NewLink) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(p => ({ ...p, [f]: e.target.value }));
+  const cancel = async (r: PaymentLinkRow) => {
+    if (!window.confirm(`Cancel the ${rupees(r.amount)} link for ${r.customerName || r.customerMobile}? The customer won't be able to pay it.`)) return;
+    setBusyId(r._id);
+    try {
+      await paymentLinksApi.cancel(r._id);
+      toast.success("Link cancelled");
+      load();
+    } catch (err) { toast.error(errMsg(err, "Failed to cancel")); } finally { setBusyId(null); }
+  };
+
+  const waHref = (r: PaymentLinkRow) => r.link && r.customerMobile
+    ? `https://wa.me/${r.customerMobile.replace(/\D/g, "")}?text=${encodeURIComponent(`Hello ${r.customerName || ""}, please pay ${rupees(r.amount)} to Veekay Cabs for ${r.purpose.replace(/^Payment for /, "")}: ${r.link}`)}`
+    : null;
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="p-6 space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A] font-syne">Payment Links</h1>
-          <p className="text-[#9090A8] text-sm">{links.length} links created · {links.filter(l => l.status === "pending").length} pending</p>
+          <p className="text-[#9090A8] text-sm">Razorpay links for balances, damage and challans — payments are recorded automatically</p>
         </div>
-        <button onClick={() => setShowCreate(true)} className="flex items-center gap-2 btn-gradient px-5 py-2.5 rounded-xl text-white font-bold text-sm">
-          <Plus size={16} /> Create Link
-        </button>
+        <div className="flex gap-2">
+          <button onClick={load} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E5EF] text-xs font-semibold text-[#4A4A6A] hover:bg-[#F8F9FC]">
+            <RefreshCw size={12} /> Refresh
+          </button>
+          {canCreate && (
+            <button onClick={() => setShowCreate(true)} disabled={!configured}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#E8540A] text-white text-xs font-bold hover:bg-[#d14a08] disabled:opacity-50">
+              <Plus size={12} /> Create Link
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-4">
+      {!configured && (
+        <p className="text-sm text-[#92400E] bg-[#FEF3C7] rounded-xl px-4 py-3">Razorpay keys aren&apos;t set on the server, so links can&apos;t be created yet.</p>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {[
-          { label: "Total Pending", value: `Rs. ${links.filter(l => l.status === "pending").reduce((s, l) => s + l.amount, 0).toLocaleString("en-IN")}`, color: "#F59E0B", bg: "#FEF3C7" },
-          { label: "Total Collected", value: `Rs. ${links.filter(l => l.status === "paid").reduce((s, l) => s + l.amount, 0).toLocaleString("en-IN")}`, color: "#10B981", bg: "#D1FAE5" },
-          { label: "Expired Links", value: links.filter(l => l.status === "expired").length.toString(), color: "#EF4444", bg: "#FEE2E2" },
-        ].map(c => (
-          <div key={c.label} className="bg-white rounded-2xl border border-[#E4E5EF] p-5">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3" style={{ backgroundColor: c.bg }}>
-              <IndianRupee size={18} style={{ color: c.color }} />
-            </div>
-            <p className="text-xl font-black text-[#0F0F1A]">{c.value}</p>
-            <p className="text-[#9090A8] text-xs mt-0.5">{c.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Search */}
-      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4">
-        <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search by customer or link ID..." className="w-full pl-9 pr-4 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
-        </div>
-      </div>
-
-      {/* Links List */}
-      <div className="space-y-3">
-        {filtered.map(link => {
-          const sc = STATUS_CFG[link.status];
-          const StatusIcon = sc.icon;
+          { label: `Pending · ${totals.pendingCount} link${totals.pendingCount === 1 ? "" : "s"}`, value: rupees(totals.pendingAmount), color: "#B45309", filter: "created" },
+          { label: "Collected", value: rupees(totals.collected), color: "#065F46", filter: "paid" },
+          { label: "Expired / Cancelled", value: String(totals.expiredCount), color: "#991B1B", filter: "expired,cancelled" },
+        ].map((t) => {
+          const active = status === t.filter;
           return (
-            <div key={link.id} className="bg-white rounded-2xl border border-[#E4E5EF] p-5 hover:shadow-[0_4px_20px_rgba(0,0,0,0.06)] transition-shadow">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex items-start gap-4 flex-1 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-[#FFF3ED] flex items-center justify-center shrink-0">
-                    <LinkIcon size={18} className="text-[#E8540A]" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <p className="font-bold text-[#0F0F1A]">{link.customer}</p>
-                      <span className="text-xs font-mono text-[#9090A8]">{link.id}</span>
-                      <span className="flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: sc.bg, color: sc.text }}>
-                        <StatusIcon size={10} /> {sc.label}
-                      </span>
-                    </div>
-                    <p className="text-[#4A4A6A] text-sm">{link.description}</p>
-                    <div className="flex items-center gap-4 mt-2 text-xs text-[#9090A8]">
-                      <span>Booking: <span className="font-mono">{link.bookingId}</span></span>
-                      <span>Created: {link.createdOn}</span>
-                      <span>Expires: {link.expiresOn}</span>
-                    </div>
-                    <div className="mt-2 flex items-center gap-2">
-                      <code className="text-xs bg-[#F8F9FC] px-3 py-1.5 rounded-lg text-[#4A4A6A] font-mono flex-1 min-w-0 truncate">{link.url}</code>
-                      <button onClick={() => copyLink(link.url, link.id)} className={cn("flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap", copied === link.id ? "bg-[#D1FAE5] text-[#065F46]" : "bg-[#F8F9FC] text-[#4A4A6A] hover:bg-[#E4E5EF]")}>
-                        {copied === link.id ? <CheckCircle size={11} /> : <Copy size={11} />}
-                        {copied === link.id ? "Copied!" : "Copy"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <p className="font-black text-xl text-[#0F0F1A]">Rs. {link.amount.toLocaleString("en-IN")}</p>
-                  <a href={`https://wa.me/${link.mobile}?text=Pay Rs. ${link.amount} for your Veekay Cabs booking: ${link.url}`} target="_blank" rel="noreferrer"
-                    className="flex items-center gap-1.5 mt-2 text-xs font-bold px-3 py-1.5 rounded-lg bg-[#25D366] text-white">
-                    <Phone size={11} /> WhatsApp
-                  </a>
-                </div>
-              </div>
-            </div>
+            <button key={t.label} type="button" onClick={() => setStatus(active ? "" : t.filter)}
+              className={cn("text-left bg-white rounded-2xl border p-4 transition-all", active ? "ring-2" : "border-[#E4E5EF] hover:border-[#9090A8]")}
+              style={active ? { borderColor: t.color, ["--tw-ring-color" as string]: `${t.color}26` } : undefined}>
+              <p className="text-2xl font-black font-syne leading-none" style={{ color: t.color }}>{t.value}</p>
+              <p className="text-[#9090A8] text-[10px] font-semibold uppercase tracking-wider mt-1">{t.label}</p>
+            </button>
           );
         })}
       </div>
 
-      {/* Create Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center px-4">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl">
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#E4E5EF]">
-              <h3 className="font-black font-syne text-[#0F0F1A]">Create Payment Link</h3>
-              <button onClick={() => setShowCreate(false)} className="text-[#9090A8] hover:text-[#0F0F1A]"><X size={20} /></button>
-            </div>
-            <form onSubmit={handleCreate} className="p-6 space-y-4">
-              {[
-                { field: "customer" as const, label: "Customer Name", placeholder: "Full name", required: true },
-                { field: "mobile" as const, label: "Mobile Number", placeholder: "10-digit mobile", required: true },
-                { field: "bookingId" as const, label: "Booking ID", placeholder: "e.g., DL_HyundaiCreta_...", required: false },
-              ].map(({ field, label, placeholder, required }) => (
-                <div key={field}>
-                  <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">{label} {required && <span className="text-[#EF4444]">*</span>}</label>
-                  <input value={form[field]} onChange={update(field)} placeholder={placeholder} required={required}
-                    className="w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm outline-none" />
-                </div>
-              ))}
-              <div>
-                <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Amount (Rs.) <span className="text-[#EF4444]">*</span></label>
-                <div className="relative">
-                  <IndianRupee size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
-                  <input type="number" value={form.amount} onChange={update("amount")} placeholder="0" required className="w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl pl-8 pr-4 py-2.5 text-sm outline-none" />
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Description <span className="text-[#EF4444]">*</span></label>
-                <input value={form.description} onChange={update("description")} placeholder="e.g., Balance payment for booking" required
-                  className="w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm outline-none" />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Expiry Date</label>
-                <input type="date" value={form.expires} onChange={update("expires")}
-                  className="w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm outline-none" />
-              </div>
-              <div className="flex gap-3 pt-2">
-                <button type="submit" className="flex-1 btn-gradient py-3 rounded-xl text-white font-bold text-sm">Create Link</button>
-                <button type="button" onClick={() => setShowCreate(false)} className="px-6 py-3 rounded-xl border border-[#E4E5EF] text-[#4A4A6A] font-semibold text-sm">Cancel</button>
-              </div>
-            </form>
-          </div>
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4 flex flex-wrap gap-3 items-end">
+        <div className="relative flex-1 min-w-56">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer, mobile, booking ID, purpose..."
+            className="w-full pl-9 pr-4 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
         </div>
-      )}
+        <select value={status} onChange={(e) => setStatus(e.target.value)} className="px-3 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm bg-white">
+          <option value="">All statuses</option>
+          {(Object.keys(LINK_STATUS_META) as PaymentLinkStatus[]).map((s) => <option key={s} value={s}>{LINK_STATUS_META[s].label}</option>)}
+          <option value="expired,cancelled">Expired or cancelled</option>
+        </select>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center gap-3 py-16 text-[#9090A8]"><Loader2 size={20} className="animate-spin" /> Loading…</div>
+        ) : rows.length === 0 ? (
+          <div className="text-center py-16 text-[#9090A8]">
+            <LinkIcon size={32} className="mx-auto mb-3 text-[#E4E5EF]" />
+            <p className="font-semibold">No payment links yet</p>
+            <p className="text-xs mt-1">Create one here, or from a loss record or the Recovery Queue</p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="bg-[#F8F9FC] border-b border-[#E4E5EF]">
+                  {["Customer", "For", "Amount", "Created", "Expires / Paid", "Status", ""].map((h) => (
+                    <th key={h} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-widest text-[#9090A8] whitespace-nowrap">{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r, i) => {
+                  const meta = LINK_STATUS_META[r.status];
+                  const ref = r.lossRecordId
+                    ? { href: `/admin/losses/${r.lossRecordId._id}`, text: r.lossRecordId.lossId }
+                    : r.bookingId ? { href: `/admin/bookings/${r.bookingId._id}`, text: `#${r.bookingId.bookingId}` }
+                    : r.tempoBookingId ? { href: `/admin/tempo-admin/bookings/${r.tempoBookingId._id}`, text: `#${r.tempoBookingId.bookingId}` }
+                    : null;
+                  const wa = r.status === "created" ? waHref(r) : null;
+                  return (
+                    <tr key={r._id} className={cn("border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors", i % 2 === 1 ? "bg-[#F8F9FC]/50" : "")}>
+                      <td className="px-4 py-3.5">
+                        <p className="font-semibold text-[#0F0F1A] text-sm">{r.customerName || "—"}</p>
+                        <p className="text-[#9090A8] text-xs">{r.customerMobile}</p>
+                      </td>
+                      <td className="px-4 py-3.5 max-w-[260px]">
+                        <p className="text-sm text-[#0F0F1A] truncate" title={r.purpose}>{r.purpose}</p>
+                        {ref && <Link href={ref.href} className="text-[10px] font-mono text-[#1E40AF]">{ref.text}</Link>}
+                      </td>
+                      <td className="px-4 py-3.5 font-bold text-[#0F0F1A] text-sm whitespace-nowrap">{rupees(r.amount)}</td>
+                      <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">
+                        {fmtDate(r.createdAt)}{r.createdBy?.name && <span className="block text-[10px] text-[#9090A8]">by {r.createdBy.name}</span>}
+                      </td>
+                      <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">{r.status === "paid" ? fmtDate(r.paidAt) : fmtDate(r.expiresAt)}</td>
+                      <td className="px-4 py-3.5">
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ color: meta.color, background: meta.bg }}>{meta.label}</span>
+                      </td>
+                      <td className="px-4 py-3.5">
+                        <div className="flex gap-1.5">
+                          {r.link && r.status === "created" && (
+                            <button onClick={() => copy(r)} title="Copy link" className="w-8 h-8 rounded-lg bg-[#F1F2F7] text-[#4A4A6A] hover:bg-[#4A4A6A] hover:text-white flex items-center justify-center">
+                              {copied === r._id ? <CheckCircle size={13} /> : <Copy size={13} />}
+                            </button>
+                          )}
+                          {wa && (
+                            <a href={wa} target="_blank" rel="noopener noreferrer" title="Share on WhatsApp" className="w-8 h-8 rounded-lg bg-[#DCFCE7] text-[#15803D] hover:bg-[#15803D] hover:text-white flex items-center justify-center">
+                              <MessageCircle size={13} />
+                            </a>
+                          )}
+                          {r.status === "created" && (
+                            <button onClick={() => refresh(r)} disabled={busyId === r._id} title="Check payment status with Razorpay"
+                              className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white flex items-center justify-center disabled:opacity-50">
+                              {busyId === r._id ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />}
+                            </button>
+                          )}
+                          {r.status === "created" && canCreate && (
+                            <button onClick={() => cancel(r)} disabled={busyId === r._id} title="Cancel link"
+                              className="w-8 h-8 rounded-lg bg-[#FEE2E2] text-[#991B1B] hover:bg-[#EF4444] hover:text-white flex items-center justify-center disabled:opacity-50">
+                              <Ban size={13} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {showCreate && <PaymentLinkModal onClose={() => setShowCreate(false)} onCreated={() => load()} />}
     </div>
   );
 }

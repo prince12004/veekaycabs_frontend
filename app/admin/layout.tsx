@@ -9,6 +9,7 @@ import {
   MapPin, MessageSquare, LogOut, Menu, X,
   Plus, List, Info, Share2, Globe, Bell, Search,
   ChevronRight, Activity, ExternalLink, ShieldCheck, Wrench, ArrowLeftRight, FileText, UsersRound,
+  TrendingDown, ClipboardList, HandCoins, Umbrella,
   type LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -60,6 +61,10 @@ const buildNavGroups = (counts: Record<string, number>): { label: string; items:
     items: [
       { href: "/admin/refunds", label: "Refunds", icon: RefreshCw, badge: null, permKey: "refunds" },
       { href: "/admin/payment-links", label: "Payment Links", icon: LinkIcon, badge: null, permKey: "paymentLinks" },
+      { href: "/admin/losses", label: "Loss Dashboard", icon: TrendingDown, badge: null, permKey: "lossManagement" },
+      { href: "/admin/losses/register", label: "Loss Register", icon: ClipboardList, badge: null, permKey: "lossManagement" },
+      { href: "/admin/losses/recovery", label: "Recovery Queue", icon: HandCoins, badge: counts.recoveryQueue || null, permKey: "lossManagement" },
+      { href: "/admin/losses/claims", label: "Insurance Claims", icon: Umbrella, badge: null, permKey: "lossManagement" },
     ],
   },
   {
@@ -101,6 +106,14 @@ const buildNavGroups = (counts: Record<string, number>): { label: string; items:
 const EXTRA_ROUTE_PERMS: { prefix: string; permKey: string }[] = [
   { prefix: "/admin/bookings/", permKey: "allBookings" },
   { prefix: "/admin/tempo-admin", permKey: "tempoAdmin" },
+];
+
+// Pages below a sidebar entry that need their own breadcrumb title (they'd
+// otherwise show their parent's label, e.g. "Loss Dashboard").
+const PAGE_TITLES: [RegExp, string][] = [
+  [/^\/admin\/losses\/new$/, "Report a Loss"],
+  [/^\/admin\/losses\/[a-f0-9]{24}\/edit$/, "Edit Loss"],
+  [/^\/admin\/losses\/[a-f0-9]{24}$/, "Loss Record"],
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -441,7 +454,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <div className="flex items-center gap-1.5 text-[#9090A8] text-xs">
                 <span>Admin</span>
                 <ChevronRight size={12} />
-                <span className="text-[#0F0F1A] font-semibold">{currentPage?.label ?? "Dashboard"}</span>
+                <span className="text-[#0F0F1A] font-semibold">{PAGE_TITLES.find(([rx]) => rx.test(pathname))?.[1] ?? currentPage?.label ?? "Dashboard"}</span>
               </div>
             </div>
 

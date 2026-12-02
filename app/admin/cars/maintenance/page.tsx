@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Wrench, Search, Loader2, ChevronRight, IndianRupee, Plus, X, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminCarsApi, adminMaintenanceApi } from "@/lib/api";
+import LossLinkSelect from "@/components/admin/LossLinkSelect";
 import toast from "react-hot-toast";
 
 type CarItem = { _id: string; name: string; registrationNo: string; type: string };
@@ -33,7 +34,7 @@ export default function MaintenanceCarPickerPage() {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [quickSaving, setQuickSaving] = useState(false);
   const [quickForm, setQuickForm] = useState({
-    carId: "", category: "Service", amount: "", odometer: "", remark: "",
+    carId: "", category: "Service", amount: "", odometer: "", remark: "", lossRecordId: "",
     date: new Date().toISOString().slice(0, 10),
   });
   const [carQuery, setCarQuery] = useState("");
@@ -79,7 +80,7 @@ export default function MaintenanceCarPickerPage() {
   useEffect(() => { load(); }, [load]);
 
   const openQuickAdd = () => {
-    setQuickForm({ carId: "", category: "Service", amount: "", odometer: "", remark: "", date: new Date().toISOString().slice(0, 10) });
+    setQuickForm({ carId: "", category: "Service", amount: "", odometer: "", remark: "", lossRecordId: "", date: new Date().toISOString().slice(0, 10) });
     setCarQuery("");
     setCarSuggestions([]);
     setCarDropdownOpen(false);
@@ -125,6 +126,7 @@ export default function MaintenanceCarPickerPage() {
         amount: Number(quickForm.amount),
         odometer: quickForm.odometer ? Number(quickForm.odometer) : undefined,
         remark: quickForm.remark || undefined,
+        lossRecordId: quickForm.lossRecordId || undefined,
         date: quickForm.date,
       });
       toast.success("Maintenance entry added!");
@@ -332,6 +334,7 @@ export default function MaintenanceCarPickerPage() {
                 <label className="block text-xs font-semibold text-[#4A4A6A] mb-1.5">Remark</label>
                 <textarea value={quickForm.remark} onChange={(e) => setQuickForm((f) => ({ ...f, remark: e.target.value }))} rows={3} className="w-full border border-[#E4E5EF] rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-[#E8540A] resize-none" placeholder="e.g. Front brake pads replaced" />
               </div>
+              {quickForm.carId && <LossLinkSelect carId={quickForm.carId} value={quickForm.lossRecordId} onChange={(v) => setQuickForm((f) => ({ ...f, lossRecordId: v }))} />}
               <button
                 onClick={handleQuickAdd}
                 disabled={quickSaving}

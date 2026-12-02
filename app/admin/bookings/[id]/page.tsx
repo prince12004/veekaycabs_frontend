@@ -20,6 +20,8 @@ import {
 import { cn } from "@/lib/utils";
 import { isSuperAdmin } from "@/lib/adminPermissions";
 import BookedBySelect from "@/components/admin/BookedBySelect";
+import BookingLossesCard from "@/components/admin/BookingLossesCard";
+import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface MediaRecord { _id: string; type: string; urls: string[]; notes: string; uploadedAt: string; }
@@ -978,6 +980,8 @@ export default function BookingDetailPage() {
           </div>
         </div>
 
+        <CustomerRiskBanner userId={rawBooking.userId?._id} />
+
         {/* ── Tabs ───────────────────────────────────────────────────────────── */}
         <div className="flex gap-1 bg-white border border-[#E4E5EF] p-1.5 rounded-2xl flex-wrap">
           {tabs.map(t => (
@@ -1630,6 +1634,7 @@ export default function BookingDetailPage() {
                 </div>
               )}
             </div>
+            <BookingLossesCard bookingId={rawBooking._id} refreshKey={`${closingBill?.closedAt ?? ""}|${rawBooking.amountPaid ?? 0}`} />
           </div>
         )}
 

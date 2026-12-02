@@ -6,12 +6,16 @@ import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { ArrowLeft, MapPin, Users, Calendar, IndianRupee, Phone, Car } from "lucide-react";
+import BookingLossesCard from "@/components/admin/BookingLossesCard";
+import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
+import TempoClosingBillCard, { TempoClosingBill } from "@/components/admin/TempoClosingBillCard";
+import TempoMediaCard from "@/components/admin/TempoMediaCard";
 
 interface TempoBooking {
   _id: string;
   bookingId: string;
-  userId: { name: string; mobile: string };
-  tempoId: { name: string; registrationNo: string; seats: number; basePrice: number };
+  userId: { _id?: string; name: string; mobile: string; email?: string };
+  tempoId: { name: string; registrationNo: string; seats: number; basePrice: number; pricePerKm?: number; pricePerDay?: number };
   tripType: string;
   pickupCity: string;
   destination: string;
@@ -30,6 +34,10 @@ interface TempoBooking {
   carReceived: boolean;
   notes: string;
   createdAt: string;
+  securityDeposit?: number;
+  amountPaid?: number;
+  closingBill?: TempoClosingBill;
+  dentDetectionResult?: { newDamageFound?: boolean; damageCount?: number; summary?: string; analyzedAt?: string };
 }
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -47,6 +55,7 @@ export default function BookingDetailPage() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState("");
+  const [lossRefresh, setLossRefresh] = useState(0);
 
   useEffect(() => {
     adminApi.get(`/api/admin/tempo-bookings/${id}`)
@@ -276,6 +285,15 @@ export default function BookingDetailPage() {
               <p className="text-[#10B981] font-bold text-sm">✓ Car Received</p>
             </div>
           )}
+
+          <TempoClosingBillCard
+            booking={booking}
+            onUpdated={(b) => { setBooking((prev) => (prev ? { ...prev, ...(b as Partial<TempoBooking>) } : prev)); setStatus(b.status); }}
+          />
+          <TempoMediaCard bookingId={booking._id} initial={booking.dentDetectionResult}
+            onResult={() => setLossRefresh((n) => n + 1)} />
+          <CustomerRiskBanner userId={booking.userId?._id} />
+          <BookingLossesCard tempoBookingId={booking._id} refreshKey={`${booking.closingBill?.closedAt ?? ""}|${booking.amountPaid ?? 0}|${lossRefresh}`} />
 
           {/* Meta */}
           <div className="bg-[#F8F9FC] rounded-2xl border border-[#E4E5EF] p-4 text-xs text-[#9090A8] space-y-1">

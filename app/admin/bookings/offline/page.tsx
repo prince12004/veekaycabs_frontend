@@ -13,6 +13,7 @@ import toast from "react-hot-toast";
 import Link from "next/link";
 import { isSuperAdmin } from "@/lib/adminPermissions";
 import BookedBySelect from "@/components/admin/BookedBySelect";
+import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface BookingRow {
@@ -703,6 +704,7 @@ export default function OfflineBookingsPage() {
                     <Phone size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
                     <input value={form.mobile} onChange={update("mobile")} required placeholder="10-digit mobile" className={inputCls + " pl-9"} />
                   </div>
+                  <div className="mt-2"><CustomerRiskBanner mobile={form.mobile} /></div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Team Member</label>
