@@ -53,7 +53,8 @@ export interface LossRecord {
   outstanding: number;
   status: LossStatus;
   dispute?: { disputeId?: string; paymentId?: string; reasonCode?: string; respondBy?: string; phase?: string; status?: string };
-  challan?: { challanNumber?: string; challanDate?: string; offence?: string; location?: string; challanStatus?: string };
+  match?: ChallanMatch | null;
+  challan?: { matchVerifiedAt?: string; matchVerifiedBy?: string; challanNumber?: string; challanDate?: string; offence?: string; location?: string; challanStatus?: string };
   mediaUrls?: string[];
   reminders?: { at: string; auto?: boolean; amount?: number; success?: boolean; error?: string }[];
   history?: LossHistory[];
@@ -211,6 +212,17 @@ export const whatsappReminderLink = (r: LossRecord) => {
   const phone = digits.length === 10 ? `91${digits}` : digits;
   return `https://wa.me/${phone}?text=${encodeURIComponent(reminderMessage(r))}`;
 };
+
+// How a challan was tied to a booking, and what makes that doubtful.
+export interface ChallanMatch {
+  challanTime: string; timeKnown: boolean; bookingCode: string; from: string; to: string; toIsActual: boolean;
+  pickupRecordedAt: string | null; returnRecordedAt: string | null; warnings: string[];
+}
+
+// A challan pinned on a customer by date that nobody has confirmed yet: no
+// reminders or payment links until someone has.
+export const needsMatchCheck = (r: Pick<LossRecord, "source" | "companyLiability" | "userId" | "challan">) =>
+  r.source === "challan_check" && !r.companyLiability && !!r.userId && !r.challan?.matchVerifiedAt;
 
 export const rupees = (n?: number) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 

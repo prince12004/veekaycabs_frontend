@@ -372,6 +372,8 @@ export const lossesApi = {
   downtime: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/downtime", { params }),
   reminderConfig: () => adminApi.get("/api/admin/losses/reminders/config"),
   remind: (id: string) => adminApi.post(`/api/admin/losses/${id}/remind`),
+  // Confirm (or reject) that a date-matched challan belongs to the customer.
+  verifyMatch: (id: string, correct: boolean) => adminApi.post(`/api/admin/losses/${id}/verify-match`, { correct }),
   listClaims: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/claims", { params }),
   claimForLoss: (lossId: string) => adminApi.get(`/api/admin/losses/claims/by-loss/${lossId}`),
   createClaim: (formData: FormData) =>

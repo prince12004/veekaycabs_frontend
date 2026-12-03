@@ -16,7 +16,7 @@ import LossStatusBadge from "@/components/admin/LossStatusBadge";
 import DatePicker from "@/components/ui/DatePicker";
 import {
   LossRecord, RECOVERY_SOURCES, RECOVERY_MODES, SOURCE_LABEL, typeLabel, rupees, fmtDate, lossCost, mediaUrl,
-  vehicleOf, bookingOf, bookingHref, recoveryModeLabel, whatsappReminderLink,
+  vehicleOf, bookingOf, bookingHref, recoveryModeLabel, whatsappReminderLink, needsMatchCheck,
 } from "@/lib/losses";
 
 const errMsg = (err: unknown, fallback: string) =>
@@ -143,7 +143,20 @@ export default function LossDetailPage() {
 
   const cost = lossCost(r);
   const hasActual = r.actualCost !== undefined && r.actualCost !== null;
-  const waLink = whatsappReminderLink(r);
+  const unconfirmed = needsMatchCheck(r);
+  const waLink = unconfirmed ? null : whatsappReminderLink(r);
+  const rejected = r.source === "challan_check" && r.companyLiability && !!r.userId;
+  const when = (d?: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "—");
+  const verifyMatch = async (correct: boolean) => {
+    if (!window.confirm(correct
+      ? `Confirm this challan belongs to ${r.userId?.name ?? "this customer"}? Reminders and payment links become available.`
+      : "Mark as NOT this customer? It becomes company liability and they won't be asked to pay.")) return;
+    try {
+      await lossesApi.verifyMatch(r._id, correct);
+      toast.success(correct ? "Customer confirmed" : "Moved to company liability");
+      load();
+    } catch (err) { toast.error(errMsg(err, "Failed to update")); }
+  };
 
   return (
     <div className="p-6 space-y-5">
@@ -174,6 +187,42 @@ export default function LossDetailPage() {
           )}
         </div>
       </div>
+
+      {/* Challan ↔ customer check */}
+      {r.source === "challan_check" && r.match && (
+        <div className={`rounded-2xl border p-4 space-y-3 ${unconfirmed ? "bg-[#FFFBEB] border-[#F59E0B]/50" : "bg-white border-[#E4E5EF]"}`}>
+          <div className="flex items-start justify-between gap-3 flex-wrap">
+            <div>
+              <p className="font-bold text-[#0F0F1A] text-sm">
+                {unconfirmed ? "Check the customer before asking for money" : rejected ? "Marked as not this customer" : `Customer confirmed${r.challan?.matchVerifiedBy ? ` by ${r.challan.matchVerifiedBy}` : ""}`}
+              </p>
+              <p className="text-xs text-[#4A4A6A] mt-0.5">This challan was matched to {r.userId?.name ?? "the customer"} only by its date and time.</p>
+            </div>
+            {editable && (
+              <div className="flex gap-2">
+                {(unconfirmed || rejected) && (
+                  <button onClick={() => verifyMatch(true)} className="px-3 py-2 rounded-xl bg-[#065F46] text-white text-xs font-bold">Yes, correct customer</button>
+                )}
+                {!rejected && (
+                  <button onClick={() => verifyMatch(false)} className="px-3 py-2 rounded-xl border border-[#FECACA] text-[#B91C1C] text-xs font-bold bg-white">Not this customer</button>
+                )}
+              </div>
+            )}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+            <div><p className={labelCls}>Challan time</p><p className="font-semibold text-[#0F0F1A]">{r.match.timeKnown ? when(r.match.challanTime) : `${fmtDate(r.match.challanTime)} (no time)`}</p></div>
+            <div><p className={labelCls}>Booking #{r.match.bookingCode} from</p><p className="text-[#0F0F1A]">{when(r.match.from)}</p></div>
+            <div><p className={labelCls}>{r.match.toIsActual ? "Actually returned" : "Scheduled end"}</p><p className="text-[#0F0F1A]">{when(r.match.to)}</p></div>
+            {r.match.pickupRecordedAt && <div><p className={labelCls}>Pickup check recorded</p><p className="text-[#4A4A6A]">{when(r.match.pickupRecordedAt)}</p></div>}
+            {r.match.returnRecordedAt && <div><p className={labelCls}>Return check recorded</p><p className="text-[#4A4A6A]">{when(r.match.returnRecordedAt)}</p></div>}
+          </div>
+          {r.match.warnings.length > 0 && (
+            <ul className="text-xs text-[#92400E] list-disc pl-4 space-y-0.5">
+              {r.match.warnings.map((w) => <li key={w}>{w}</li>)}
+            </ul>
+          )}
+        </div>
+      )}
 
       {/* Money summary */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
@@ -395,7 +444,7 @@ export default function LossDetailPage() {
                 </a>
               ))
             )}
-            {!r.companyLiability && r.userId && (
+            {!r.companyLiability && r.userId && !unconfirmed && (
               <LossPaymentLinks lossId={r._id} canSend={r.outstanding > 0} onPaid={load} />
             )}
             {(r.reminders?.length ?? 0) > 0 && (

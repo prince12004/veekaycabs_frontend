@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 import { lossesApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import LossStatusBadge from "@/components/admin/LossStatusBadge";
-import { LOSS_TYPES, LossRecord, rupees, fmtDate, daysSince, vehicleOf, bookingOf, typeLabel, whatsappReminderLink } from "@/lib/losses";
+import { LOSS_TYPES, LossRecord, rupees, fmtDate, daysSince, vehicleOf, bookingOf, typeLabel, whatsappReminderLink, needsMatchCheck } from "@/lib/losses";
 
 // Money a known customer still owes, oldest first — the follow-up list.
 // Age buckets from the dashboard's "Unrecovered Amounts by Age" (?age=…).
@@ -38,6 +38,8 @@ function RecoveryQueue() {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
+  const [verify, setVerify] = useState("");
+  const [unverified, setUnverified] = useState(0);
   const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
@@ -66,18 +68,20 @@ function RecoveryQueue() {
     if (type) params.type = type;
     if (age) params.age = age;
     if (query) params.search = query;
+    if (verify) params.verify = verify;
     lossesApi.recoveryQueue(params)
       .then(({ data }) => {
         if (request !== latestRequest.current) return; // a newer search has since been sent
         setRows(data.data || []);
         setTotal(data.total || 0);
         setCount(data.count || 0);
+        setUnverified(data.unverified || 0);
         setPages(data.pages || 1);
         if (page > (data.pages || 1)) setPage(data.pages || 1); // e.g. the last item on the last page was paid
       })
       .catch(() => { if (request === latestRequest.current) toast.error("Failed to load recovery queue"); })
       .finally(() => { if (request === latestRequest.current) setLoading(false); });
-  }, [page, pageSize, type, age, query]);
+  }, [page, pageSize, type, age, query, verify]);
   useEffect(() => { load(); }, [load]);
 
   // Sends the approved reminder template straight from the server. If that
@@ -116,7 +120,12 @@ function RecoveryQueue() {
             {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off until the reminder template is set up."}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 flex-wrap">
+          <select value={verify} onChange={(e) => { setVerify(e.target.value); setPage(1); }} className="px-3 py-2 border-[1.5px] border-[#E4E5EF] rounded-xl text-xs font-semibold text-[#4A4A6A] bg-white">
+            <option value="">All items</option>
+            <option value="pending">Customer to be checked{unverified ? ` (${unverified})` : ""}</option>
+            <option value="ready">Ready to collect</option>
+          </select>
           <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className="px-3 py-2 border-[1.5px] border-[#E4E5EF] rounded-xl text-xs font-semibold text-[#4A4A6A] bg-white">
             <option value="">All types</option>
             {LOSS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
@@ -164,7 +173,8 @@ function RecoveryQueue() {
               <tbody>
                 {rows.map((r, i) => {
                   const days = daysSince(r.incidentDate);
-                  const wa = whatsappReminderLink(r);
+                  const unconfirmed = needsMatchCheck(r);
+                  const wa = unconfirmed ? null : whatsappReminderLink(r);
                   return (
                     <tr key={r._id} onClick={() => router.push(`/admin/losses/${r._id}`)}
                       className={cn("border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors cursor-pointer", i % 2 === 1 ? "bg-[#F8F9FC]/50" : "")}>
@@ -186,10 +196,13 @@ function RecoveryQueue() {
                         {(r.reminders?.length ?? 0) > 0 && <span className="block text-[10px] font-normal text-[#9090A8]">reminded {r.reminders!.length}×</span>}
                       </td>
                       <td className="px-4 py-3.5 text-sm font-bold text-[#E8540A] whitespace-nowrap">{rupees(r.outstanding)}</td>
-                      <td className="px-4 py-3.5"><LossStatusBadge status={r.status} /></td>
+                      <td className="px-4 py-3.5">
+                        <LossStatusBadge status={r.status} />
+                        {unconfirmed && <span className="block mt-1 text-[10px] font-bold text-[#B45309] whitespace-nowrap">Check customer</span>}
+                      </td>
                       <td className="px-4 py-3.5">
                         <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          {canLink && (
+                          {canLink && !unconfirmed && (
                             <button onClick={() => setLinkFor(r._id)} title="Send a Razorpay payment link"
                               className="w-8 h-8 rounded-lg bg-[#E0E7FF] text-[#3730A3] hover:bg-[#3730A3] hover:text-white transition-colors flex items-center justify-center">
                               <LinkIcon size={13} />
