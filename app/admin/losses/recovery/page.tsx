@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, Suspense } from "react";
+import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon } from "lucide-react";
+import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
 import { canAdd, canEdit } from "@/lib/adminPermissions";
@@ -15,7 +15,7 @@ import { LOSS_TYPES, LossRecord, rupees, fmtDate, daysSince, vehicleOf, bookingO
 
 // Money a known customer still owes, oldest first — the follow-up list.
 // Age buckets from the dashboard's "Unrecovered Amounts by Age" (?age=…).
-const AGE_BUCKETS: Record<string, [number, number]> = { "0-30": [0, 30], "31-60": [31, 60], "60+": [61, Infinity] };
+const AGES = ["0-30", "31-60", "60+"];
 
 export default function RecoveryQueuePage() {
   return (
@@ -28,13 +28,17 @@ export default function RecoveryQueuePage() {
 function RecoveryQueue() {
   const router = useRouter();
   const sp = useSearchParams();
-  const age = AGE_BUCKETS[sp.get("age") || ""] ? (sp.get("age") as string) : "";
-  const [allRows, setRows] = useState<LossRecord[]>([]);
-  const rows = age
-    ? allRows.filter((r) => { const d = daysSince(r.incidentDate); return d >= AGE_BUCKETS[age][0] && d <= AGE_BUCKETS[age][1]; })
-    : allRows;
+  const age = AGES.includes(sp.get("age") || "") ? (sp.get("age") as string) : "";
+  const [rows, setRows] = useState<LossRecord[]>([]);
   const [total, setTotal] = useState(0);
+  const [count, setCount] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
   const [type, setType] = useState("");
+  const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
   const [remindersOn, setRemindersOn] = useState(false);
   const [scheduleDays, setScheduleDays] = useState<number[]>([3, 7, 15]);
@@ -48,13 +52,32 @@ function RecoveryQueue() {
       .catch(() => {});
   }, []);
 
+  // Search as you type, after a short pause.
+  useEffect(() => {
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 400);
+    return () => clearTimeout(t);
+  }, [search]);
+  useEffect(() => { setPage(1); }, [age]);
+
   const load = useCallback(() => {
+    const request = ++latestRequest.current;
     setLoading(true);
-    lossesApi.recoveryQueue(type ? { type } : undefined)
-      .then(({ data }) => { setRows(data.data || []); setTotal(data.total || 0); })
-      .catch(() => toast.error("Failed to load recovery queue"))
-      .finally(() => setLoading(false));
-  }, [type]);
+    const params: Record<string, string> = { page: String(page), limit: String(pageSize) };
+    if (type) params.type = type;
+    if (age) params.age = age;
+    if (query) params.search = query;
+    lossesApi.recoveryQueue(params)
+      .then(({ data }) => {
+        if (request !== latestRequest.current) return; // a newer search has since been sent
+        setRows(data.data || []);
+        setTotal(data.total || 0);
+        setCount(data.count || 0);
+        setPages(data.pages || 1);
+        if (page > (data.pages || 1)) setPage(data.pages || 1); // e.g. the last item on the last page was paid
+      })
+      .catch(() => { if (request === latestRequest.current) toast.error("Failed to load recovery queue"); })
+      .finally(() => { if (request === latestRequest.current) setLoading(false); });
+  }, [page, pageSize, type, age, query]);
   useEffect(() => { load(); }, [load]);
 
   // Sends the approved reminder template straight from the server. If that
@@ -82,7 +105,7 @@ function RecoveryQueue() {
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A] font-syne">Recovery Queue</h1>
           <p className="text-[#9090A8] text-sm">
-            {rows.length} open item{rows.length === 1 ? "" : "s"} · {rupees(age ? rows.reduce((s, r) => s + (r.outstanding || 0), 0) : total)} owed by customers · oldest first
+            {count} {query || type || age ? "matching" : "open"} item{count === 1 ? "" : "s"} · {rupees(total)} owed by customers · oldest first
             {age && (
               <button onClick={() => router.replace("/admin/losses/recovery")} className="ml-2 px-2 py-0.5 rounded-lg bg-[#FFF3ED] text-[#E8540A] text-xs font-bold">
                 {age} days ✕
@@ -94,13 +117,26 @@ function RecoveryQueue() {
           </p>
         </div>
         <div className="flex gap-2">
-          <select value={type} onChange={(e) => setType(e.target.value)} className="px-3 py-2 border-[1.5px] border-[#E4E5EF] rounded-xl text-xs font-semibold text-[#4A4A6A] bg-white">
+          <select value={type} onChange={(e) => { setType(e.target.value); setPage(1); }} className="px-3 py-2 border-[1.5px] border-[#E4E5EF] rounded-xl text-xs font-semibold text-[#4A4A6A] bg-white">
             <option value="">All types</option>
             {LOSS_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
           </select>
           <button onClick={load} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E5EF] text-xs font-semibold text-[#4A4A6A] hover:bg-[#F8F9FC]">
             <RefreshCw size={12} /> Refresh
           </button>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4">
+        <div className="relative">
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer name, mobile, vehicle number, booking ID, loss ID, challan number..."
+            className="w-full pl-9 pr-9 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
+          {search && (
+            <button onClick={() => setSearch("")} title="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9090A8] hover:text-[#4A4A6A]">
+              <X size={14} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -112,8 +148,8 @@ function RecoveryQueue() {
         ) : rows.length === 0 ? (
           <div className="text-center py-16 text-[#9090A8]">
             <HandCoins size={32} className="mx-auto mb-3 text-[#E4E5EF]" />
-            <p className="font-semibold">Nothing to recover</p>
-            <p className="text-xs mt-1">Every customer-owed loss is either recovered or written off</p>
+            <p className="font-semibold">{query || type || age ? "No matching items" : "Nothing to recover"}</p>
+            <p className="text-xs mt-1">{query || type || age ? "Try a different search or filter" : "Every customer-owed loss is either recovered or written off"}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -181,6 +217,29 @@ function RecoveryQueue() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {!loading && rows.length > 0 && (
+          <div className="flex items-center justify-between flex-wrap gap-3 px-6 py-4 border-t border-[#E4E5EF]">
+            <p className="text-[#9090A8] text-sm">
+              Showing {(page - 1) * pageSize + 1}–{(page - 1) * pageSize + rows.length} of {count} · Page {page} of {pages}
+            </p>
+            <div className="flex items-center gap-2">
+              <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                className="px-2 py-2 border border-[#E4E5EF] rounded-xl text-xs font-semibold text-[#4A4A6A] bg-white">
+                {[20, 50, 100].map((n) => <option key={n} value={n}>{n} per page</option>)}
+              </select>
+              <button onClick={() => setPage(page - 1)} disabled={page <= 1} title="Previous page"
+                className="w-9 h-9 rounded-xl border border-[#E4E5EF] flex items-center justify-center hover:border-[#E8540A] hover:text-[#E8540A] disabled:opacity-40">
+                <ChevronLeft size={16} />
+              </button>
+              <span className="w-9 h-9 rounded-xl bg-[#E8540A] text-white font-bold text-sm flex items-center justify-center">{page}</span>
+              <button onClick={() => setPage(page + 1)} disabled={page >= pages} title="Next page"
+                className="w-9 h-9 rounded-xl border border-[#E4E5EF] flex items-center justify-center hover:border-[#E8540A] hover:text-[#E8540A] disabled:opacity-40">
+                <ChevronRight size={16} />
+              </button>
+            </div>
           </div>
         )}
       </div>
