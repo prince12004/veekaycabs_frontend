@@ -42,7 +42,7 @@ import {
   isSlotBefore,
 } from "@/lib/utils";
 import { MIN_BOOKING_HOURS } from "@/lib/constants";
-import { carsAPI, blogsAPI } from "@/lib/api";
+import { carsAPI, blogsAPI, carSeoPagesAPI } from "@/lib/api";
 import { useActiveCities } from "@/lib/useActiveCities";
 import CoverImage from "@/components/ui/CoverImage";
 
@@ -63,6 +63,67 @@ const CAR_IMAGES: Record<string, string> = {
     "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=800&auto=format&fit=crop&q=80",
   hero: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1400&auto=format&fit=crop&q=85",
 };
+
+interface CarSeoLocationPage {
+  pageName: string;
+  pageSlug: string;
+}
+
+function normalizeLocation(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function getLocationPageHref(
+  location: string,
+  pages: CarSeoLocationPage[],
+) {
+  const locationSlug = normalizeLocation(location);
+  const includesLocation = (value: string) => {
+    const normalized = normalizeLocation(value);
+    return (
+      normalized === locationSlug ||
+      normalized.startsWith(`${locationSlug}-`) ||
+      normalized.endsWith(`-${locationSlug}`) ||
+      normalized.includes(`-${locationSlug}-`)
+    );
+  };
+  const matchingPages = pages.filter(
+    ({ pageName, pageSlug }) =>
+      includesLocation(pageSlug) || includesLocation(pageName),
+  );
+  const matchingPage =
+    matchingPages.find(
+      ({ pageName, pageSlug }) =>
+        normalizeLocation(pageSlug).endsWith(`-${locationSlug}`) ||
+        normalizeLocation(pageName).endsWith(`-${locationSlug}`),
+    ) || matchingPages[0];
+  return matchingPage ? `/car/${matchingPage.pageSlug}` : null;
+}
+
+function renderLinkedLocationText(
+  text: string,
+  pages: CarSeoLocationPage[],
+) {
+  return text.split(/(, | and )/).map((part, index) => {
+    if (part === ", " || part === " and ") return part;
+    const href = getLocationPageHref(part, pages);
+    return href ? (
+      <Link
+        key={`${part}-${index}`}
+        href={href}
+        className="underline decoration-[#E8540A]/50 underline-offset-2 hover:text-[#E8540A] transition-colors"
+      >
+        {part}
+      </Link>
+    ) : (
+      <span key={`${part}-${index}`}>{part}</span>
+    );
+  });
+}
 
 // ─── Sample Data ──────────────────────────────────────────────────────────────
 
@@ -420,6 +481,7 @@ export default function HomeClient() {
   const [reviewPage, setReviewPage] = useState(0);
   const [popularCars, setPopularCars] = useState<HomeCar[]>([]);
   const [latestBlogs, setLatestBlogs] = useState<HomeBlog[]>([]);
+  const [carSeoPages, setCarSeoPages] = useState<CarSeoLocationPage[]>([]);
 
   const statsRef = useRef(null);
   const statsInView = useInView(statsRef, { once: true, margin: "-100px" });
@@ -429,6 +491,15 @@ export default function HomeClient() {
       .getAll({ limit: "3" })
       .then(({ data }) => setLatestBlogs(data.data || []))
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    carSeoPagesAPI
+      .getAll()
+      .then(({ data }) => setCarSeoPages(data?.data || []))
+      .catch((error) => {
+        console.error("Failed to load car SEO location pages:", error);
+      });
   }, []);
 
   useEffect(() => {
@@ -588,8 +659,8 @@ export default function HomeClient() {
                 className="main_headingss text-4xl sm:text-5xl md:text-6xl lg:text-[clamp(3rem,4.2vw,4rem)] font-black font-syne text-white leading-[1.03] tracking-[-0.035em] mb-6"
               >
                 <span className="block">Self Drive Car</span>
-                <span className="block text-[#E8540A]">On Rent</span>
-                <span className="block">Delhi NCR</span>
+                <span className="block text-[#E8540A]">on Rent</span>
+                <span className="block">in Delhi</span>
               </motion.h1>
 
               <motion.p
@@ -1826,8 +1897,12 @@ export default function HomeClient() {
                   key={area}
                   className="p-5 border-r border-b border-[#E4E5EF]"
                 >
-                  <p className="font-bold text-[#0F0F1A] mb-2">{area}</p>
-                  <p className="text-sm text-[#4A4A6A]">{places}</p>
+                  <p className="font-bold text-[#0F0F1A] mb-2">
+                    {renderLinkedLocationText(area, carSeoPages)}
+                  </p>
+                  <p className="text-sm text-[#4A4A6A]">
+                    {renderLinkedLocationText(places, carSeoPages)}
+                  </p>
                 </div>
               ))}
             </div>
