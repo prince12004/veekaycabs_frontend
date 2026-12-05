@@ -6,7 +6,7 @@ import QueryProvider from "@/components/providers/QueryProvider";
 import NumberInputScrollGuard from "@/components/providers/NumberInputScrollGuard";
 import AttributionCapture from "@/components/providers/AttributionCapture";
 import JsonLd from "@/components/seo/JsonLd";
-import { organizationSchema, websiteSchema } from "@/lib/schema";
+import { websiteSchema } from "@/lib/schema";
 import { SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -87,7 +87,7 @@ export default function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
-        <JsonLd data={[organizationSchema(), websiteSchema()]} />
+        <JsonLd data={websiteSchema()} />
         <QueryProvider>
           <NumberInputScrollGuard />
           <AttributionCapture />

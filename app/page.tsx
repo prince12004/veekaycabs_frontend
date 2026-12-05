@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { buildMetadata } from "@/lib/seo";
 import JsonLd from "@/components/seo/JsonLd";
-import { breadcrumbSchema, faqSchema } from "@/lib/schema";
+import { breadcrumbSchema, faqSchema, organizationSchema } from "@/lib/schema";
 import HomeClient from "./HomeClient";
 
 export const revalidate = 3600;
@@ -86,6 +86,7 @@ export default function HomePage() {
     <>
       <JsonLd
         data={[
+          organizationSchema(),
           breadcrumbSchema([{ name: "Home", path: "/" }]),
           faqSchema(homeFaqs),
         ]}
