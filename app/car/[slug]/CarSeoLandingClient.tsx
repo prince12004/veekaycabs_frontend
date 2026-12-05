@@ -7,6 +7,7 @@ import PageLayout from "@/components/layout/PageLayout";
 import {
   ArrowLeft, Loader2, MapPin, ChevronRight, Shield, Clock,
   Headphones, Phone, ShieldCheck, Sparkles,
+  Star,
 } from "lucide-react";
 import { carSeoPagesAPI } from "@/lib/api";
 
@@ -129,11 +130,14 @@ export default function CarSeoLandingClient({ initialPage }: { initialPage?: Seo
             {[
               { value: "2587+", label: "Bookings Done" },
               { value: "101", label: "Cars Available" },
-              { value: "4.9★", label: "Avg Rating" },
+              { value: "4.9", label: "Avg Rating" },
               { value: "20+", label: "Years Trust" },
             ].map((s) => (
               <div key={s.label}>
-                <div className="text-white font-black text-2xl font-syne">{s.value}</div>
+                <div className="inline-flex items-center gap-1 text-white font-black text-2xl font-syne">
+                  {s.value}
+                  {s.label === "Avg Rating" && <Star size={16} className="fill-yellow-400 text-yellow-400" aria-hidden="true" />}
+                </div>
                 <div className="text-white/45 text-xs mt-0.5">{s.label}</div>
               </div>
             ))}

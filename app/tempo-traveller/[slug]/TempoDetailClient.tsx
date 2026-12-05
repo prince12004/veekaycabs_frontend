@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   MapPin, Users, Fuel, IndianRupee, Phone, ChevronRight,
-  CheckCircle, Calendar, Clock, Shield, Star, ArrowLeft,
+  CheckCircle, Calendar, Clock, Shield, Star, ArrowLeft, Bus,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { LocationInput } from "@/components/ui/LocationAutocomplete";
@@ -172,7 +172,7 @@ export default function TempoDetailClient() {
                 bookingId: bookingRes.data._id,
                 type: "tempo",
               });
-              toast.success("Booking confirmed! 🎉");
+              toast.success("Booking confirmed!");
               router.push("/account");
             } catch {
               toast.error("Payment verification failed. Contact support.");
@@ -207,7 +207,7 @@ export default function TempoDetailClient() {
       <PageLayout>
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
-            <div className="text-6xl mb-4">🚐</div>
+            <Bus size={64} className="mx-auto mb-4 text-[#7C3AED]" aria-hidden="true" />
             <h2 className="text-2xl font-black text-[#0F0F1A] font-syne mb-2">Tempo Not Found</h2>
             <Link href="/tempo-traveller" className="text-[#7C3AED] font-semibold">← Back to listing</Link>
           </div>
@@ -253,7 +253,7 @@ export default function TempoDetailClient() {
                   />
                 ) : (
                   <div className="flex items-center justify-center h-full">
-                    <span className="text-8xl opacity-30">🚐</span>
+                    <Bus size={96} className="text-[#7C3AED] opacity-30" aria-hidden="true" />
                   </div>
                 )}
                 {tempo.showOnTop && (

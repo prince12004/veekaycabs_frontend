@@ -18,15 +18,29 @@ import {
   Phone,
   ArrowRight,
   Zap,
-  Award,
-  Headphones,
   FileCheck,
   AlertCircle,
+  Car,
+  Lock,
+  MessageCircle,
+  IndianRupee,
+  Tag,
+  Plane,
+  BookOpen,
+  HelpCircle,
 } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import DateTimePicker, { DateTimePickerHandle } from "@/components/ui/DateTimePicker";
-import { cn, addHoursToSlot, getEarliestPickup, getDefaultBookingWindow, isSlotBefore } from "@/lib/utils";
+import DateTimePicker, {
+  DateTimePickerHandle,
+} from "@/components/ui/DateTimePicker";
+import {
+  cn,
+  addHoursToSlot,
+  getEarliestPickup,
+  getDefaultBookingWindow,
+  isSlotBefore,
+} from "@/lib/utils";
 import { MIN_BOOKING_HOURS } from "@/lib/constants";
 import { carsAPI, blogsAPI } from "@/lib/api";
 import { useActiveCities } from "@/lib/useActiveCities";
@@ -54,31 +68,31 @@ const CAR_IMAGES: Record<string, string> = {
 
 const FEATURES = [
   {
-    icon: Shield,
-    title: "Fully Verified Fleet",
+    icon: Zap,
+    title: "Clear hourly pricing",
     description:
-      "Every car undergoes 50-point safety inspection. GPS-enabled, fully insured, and maintained to manufacturer standards.",
+      "Pay only for the hours you book, from ₹92/hr. The rent, deposit and delivery charge are shown before you pay.",
     color: "#E8540A",
   },
   {
-    icon: FileCheck,
-    title: "Paperless KYC",
+    icon: Shield,
+    title: "Recent BS6 fleet",
     description:
-      "Complete your KYC in under 3 minutes with Aadhaar-based digital verification. No physical visits required.",
+      "Every car is a 2021 or newer model, so you can drive freely through winter GRAP and non-BS6 entry rules.",
     color: "#10B981",
   },
   {
-    icon: Headphones,
-    title: "24/7 Live Support",
+    icon: MapPin,
+    title: "Doorstep delivery",
     description:
-      "Our dedicated support team is available around the clock via call, WhatsApp, or chat — whenever you need us.",
+      "Get your car delivered to your home, office, hotel or the airport across Delhi NCR.",
     color: "#6366F1",
   },
   {
-    icon: Award,
-    title: "Zero Hidden Charges",
+    icon: FileCheck,
+    title: "One-time KYC",
     description:
-      "What you see is what you pay. Transparent pricing with itemized bills, no surprise fees at the end of your trip.",
+      "Upload your licence, Aadhaar and PAN once. Every booking after that takes a couple of minutes.",
     color: "#F59E0B",
   },
 ];
@@ -190,7 +204,11 @@ const staggerContainer = {
 
 const scaleIn = {
   hidden: { opacity: 0, scale: 0.93 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.45, ease: "easeOut" } },
+  visible: {
+    opacity: 1,
+    scale: 1,
+    transition: { duration: 0.45, ease: "easeOut" },
+  },
 };
 
 // ─── Section Wrapper ──────────────────────────────────────────────────────────
@@ -262,15 +280,15 @@ function CarCard({ car, bookUrl }: { car: HomeCar; bookUrl: string }) {
     <motion.div
       variants={scaleIn}
       className={cn(
-        "bg-white rounded-2xl overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.07)] card-hover border border-[#E4E5EF] group",
-        soldOut && "opacity-60 grayscale-[0.4]"
+        "bg-white rounded-[20px] overflow-hidden shadow-[0_8px_32px_rgba(15,15,26,0.07)] card-hover border border-[#E4E5EF]/80 group",
+        soldOut && "opacity-60 grayscale-[0.4]",
       )}
     >
       {/* Car Image */}
       <div
         className={cn(
-          "relative h-36 overflow-hidden bg-gradient-to-br",
-          car.gradient
+          "relative h-44 overflow-hidden bg-gradient-to-br",
+          car.gradient,
         )}
       >
         <img
@@ -281,7 +299,7 @@ function CarCard({ car, bookUrl }: { car: HomeCar; bookUrl: string }) {
           onError={(e) => {
             (e.currentTarget as HTMLImageElement).style.opacity = "0";
           }}
-/>
+        />
         {soldOut && (
           <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
             <span className="bg-[#0F0F1A] text-white text-xs font-bold px-4 py-1.5 rounded-full tracking-wide">
@@ -304,9 +322,7 @@ function CarCard({ car, bookUrl }: { car: HomeCar; bookUrl: string }) {
             <h3 className="font-bold text-[#0F0F1A] font-syne text-base group-hover:text-[#E8540A] transition-colors">
               {car.name}
             </h3>
-            <span className="text-[#9090A8] text-xs">
-              {car.type}
-            </span>
+            <span className="text-[#9090A8] text-xs">{car.type}</span>
           </div>
           <div className="text-right shrink-0">
             <div className="text-[#E8540A] font-bold text-lg font-syne leading-none">
@@ -356,7 +372,7 @@ function CarCard({ car, bookUrl }: { car: HomeCar; bookUrl: string }) {
 
 function ReviewCard({ review }: { review: (typeof REVIEWS)[0] }) {
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.06)] border border-[#E4E5EF] h-full flex flex-col">
+    <div className="bg-white rounded-[20px] p-7 shadow-[0_10px_36px_rgba(15,15,26,0.06)] border border-[#E4E5EF]/80 h-full flex flex-col">
       <div className="flex gap-1 mb-4">
         {[...Array(5)].map((_, i) => (
           <Star key={i} size={14} className="text-yellow-400 fill-yellow-400" />
@@ -373,7 +389,9 @@ function ReviewCard({ review }: { review: (typeof REVIEWS)[0] }) {
           {review.initials}
         </div>
         <div>
-          <div className="text-[#0F0F1A] font-semibold text-sm">{review.name}</div>
+          <div className="text-[#0F0F1A] font-semibold text-sm">
+            {review.name}
+          </div>
           <div className="flex items-center gap-1 text-[#9090A8] text-xs">
             <MapPin size={10} />
             {review.location}
@@ -407,34 +425,49 @@ export default function HomeClient() {
   const statsInView = useInView(statsRef, { once: true, margin: "-100px" });
 
   useEffect(() => {
-    blogsAPI.getAll({ limit: "3" }).then(({ data }) => setLatestBlogs(data.data || [])).catch(() => {});
+    blogsAPI
+      .getAll({ limit: "3" })
+      .then(({ data }) => setLatestBlogs(data.data || []))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
-    const startTime = pickupDateTime ? new Date(pickupDateTime.replace(" ", "T")).toISOString() : undefined;
-    const endTime = dropDateTime ? new Date(dropDateTime.replace(" ", "T")).toISOString() : undefined;
-    carsAPI.getPopular(selectedCity, 8, startTime, endTime).then(({ data }) => {
-      const cars: HomeCar[] = (data.data || []).map((c: any) => ({
-        id: c.slug || c._id,
-        _id: c._id,
-        name: c.name,
-        type: c.type,
-        fuel: c.fuel,
-        transmission: c.transmission,
-        seats: c.seats,
-        pricePerHr: c.regularPrice,
-        pricePerDay: (c.regularPrice || 0) * 24,
-        rating: 4.8,
-        reviews: 0,
-        badge: c.type,
-        badgeColor: c.type === "SUV" || c.type === "MUV" ? "#E8540A" : c.type === "Luxury" ? "#6366F1" : "#10B981",
-        gradient: "from-[#1C1C2E] to-[#242438]",
-        image: c.images?.[0] || "",
-        kmPackage: c.kmPackage || "250 km/day",
-        isAvailable: c.isAvailable !== false,
-      }));
-      setPopularCars(cars);
-    }).catch(() => setPopularCars([]));
+    const startTime = pickupDateTime
+      ? new Date(pickupDateTime.replace(" ", "T")).toISOString()
+      : undefined;
+    const endTime = dropDateTime
+      ? new Date(dropDateTime.replace(" ", "T")).toISOString()
+      : undefined;
+    carsAPI
+      .getPopular(selectedCity, 8, startTime, endTime)
+      .then(({ data }) => {
+        const cars: HomeCar[] = (data.data || []).map((c: any) => ({
+          id: c.slug || c._id,
+          _id: c._id,
+          name: c.name,
+          type: c.type,
+          fuel: c.fuel,
+          transmission: c.transmission,
+          seats: c.seats,
+          pricePerHr: c.regularPrice,
+          pricePerDay: (c.regularPrice || 0) * 24,
+          rating: 4.8,
+          reviews: 0,
+          badge: c.type,
+          badgeColor:
+            c.type === "SUV" || c.type === "MUV"
+              ? "#E8540A"
+              : c.type === "Luxury"
+                ? "#6366F1"
+                : "#10B981",
+          gradient: "from-[#1C1C2E] to-[#242438]",
+          image: c.images?.[0] || "",
+          kmPackage: c.kmPackage || "250 km/day",
+          isAvailable: c.isAvailable === true,
+        }));
+        setPopularCars(cars.filter((car) => car.isAvailable));
+      })
+      .catch(() => setPopularCars([]));
   }, [selectedCity, pickupDateTime, dropDateTime]);
 
   const filteredCars =
@@ -446,7 +479,7 @@ export default function HomeClient() {
   const totalReviewPages = Math.ceil(REVIEWS.length / reviewsPerPage);
   const visibleReviews = REVIEWS.slice(
     reviewPage * reviewsPerPage,
-    reviewPage * reviewsPerPage + reviewsPerPage
+    reviewPage * reviewsPerPage + reviewsPerPage,
   );
 
   const dropPickerRef = useRef<DateTimePickerHandle>(null);
@@ -454,7 +487,11 @@ export default function HomeClient() {
   const handlePickupChange = (v: string) => {
     setPickupDateTime(v);
     // Keep the drop time at least MIN_BOOKING_HOURS after the new pickup
-    if (v && (!dropDateTime || isSlotBefore(dropDateTime, addHoursToSlot(v, MIN_BOOKING_HOURS)))) {
+    if (
+      v &&
+      (!dropDateTime ||
+        isSlotBefore(dropDateTime, addHoursToSlot(v, MIN_BOOKING_HOURS)))
+    ) {
       setDropDateTime(addHoursToSlot(v, MIN_BOOKING_HOURS));
     }
     // Once pickup date & time are both chosen, auto-open the drop picker
@@ -465,21 +502,37 @@ export default function HomeClient() {
 
   const handleSearch = () => {
     if (!selectedCity || !pickupDateTime || !dropDateTime) {
-      setSearchError("Please select city, pickup and drop date & time to continue.");
+      setSearchError(
+        "Please select city, pickup and drop date & time to continue.",
+      );
       return;
     }
-    if (isSlotBefore(dropDateTime, addHoursToSlot(pickupDateTime, MIN_BOOKING_HOURS))) {
+    if (
+      isSlotBefore(
+        dropDateTime,
+        addHoursToSlot(pickupDateTime, MIN_BOOKING_HOURS),
+      )
+    ) {
       setSearchError(`Minimum booking duration is ${MIN_BOOKING_HOURS} hours.`);
       return;
     }
     setSearchError("");
-    const params = new URLSearchParams({ city: selectedCity, start: pickupDateTime, end: dropDateTime });
+    const params = new URLSearchParams({
+      city: selectedCity,
+      start: pickupDateTime,
+      end: dropDateTime,
+    });
     router.push(`/book?${params.toString()}`);
   };
 
   const buildCarBookUrl = (car: HomeCar) => {
     const { start, end } = getDefaultBookingWindow();
-    const params = new URLSearchParams({ city: selectedCity, start, end, carId: car._id });
+    const params = new URLSearchParams({
+      city: selectedCity,
+      start,
+      end,
+      carId: car._id,
+    });
     return `/${car.id}?${params.toString()}`;
   };
 
@@ -490,7 +543,7 @@ export default function HomeClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8F9FC]">
+    <div className="homepage-page min-h-screen bg-[#F8F9FC]">
       <Navbar />
 
       {/* ─── HERO SECTION ───────────────────────────────────────────────────── */}
@@ -521,7 +574,7 @@ export default function HomeClient() {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.1, duration: 0.6 }}
-                className="section-chip mb-6"
+                className="section-chip mb-6 shadow-[0_8px_24px_rgba(232,84,10,0.08)]"
               >
                 <span className="w-2 h-2 rounded-full bg-[#E8540A] animate-pulse inline-block" />
                 Delhi NCR&apos;s #1 Self-Drive Platform
@@ -532,24 +585,22 @@ export default function HomeClient() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.2, duration: 0.7 }}
-                className="main_headingss text-4xl sm:text-5xl md:text-6xl lg:text-[62px] font-black font-syne text-white leading-[1.06] mb-5"
+                className="main_headingss text-4xl sm:text-5xl md:text-6xl lg:text-[clamp(3rem,4.2vw,4rem)] font-black font-syne text-white leading-[1.03] tracking-[-0.035em] mb-6"
               >
-                Self Drive Car
-                <br />
-                <span className="gradient-text">On Rent</span>
-                <br />
-                Delhi NCR
+                <span className="block">Self Drive Car</span>
+                <span className="block text-[#E8540A]">On Rent</span>
+                <span className="block">Delhi NCR</span>
               </motion.h1>
 
               <motion.p
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.35, duration: 0.6 }}
-                className="textmain paragraphs text-white/55 text-base md:text-lg leading-relaxed mb-8 max-w-lg"
+                className="textmain paragraphs text-white/65 text-base md:text-lg leading-8 mb-8 max-w-xl"
               >
                 101+ verified self-drive cars. Transparent pricing from{" "}
-                <span className="text-[#E8540A] font-semibold">Rs. 92/hr</span>
-                . No driver. No hidden charges. Just you and the open road.
+                <span className="text-[#E8540A] font-semibold">₹92/hr</span>.
+                No driver. No hidden charges. Just you and the open road.
               </motion.p>
 
               {/* ── Inline Search Widget ── */}
@@ -557,13 +608,15 @@ export default function HomeClient() {
                 initial={{ opacity: 0, y: 30 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.45, duration: 0.7 }}
-                className="bg-white rounded-3xl p-5 sm:p-6 mb-8 shadow-[0_30px_90px_rgba(0,0,0,0.35)] border border-white/10"
+                className="bg-white rounded-[24px] p-5 sm:p-6 mb-8 shadow-[0_28px_70px_rgba(0,0,0,0.32)] border border-white/20"
               >
                 <div className="flex items-center gap-2 mb-4">
                   <span className="w-7 h-7 rounded-lg bg-[#FFF3ED] flex items-center justify-center">
                     <Search size={13} className="text-[#E8540A]" />
                   </span>
-                  <p className="text-[#0F0F1A] font-bold font-syne text-sm">Find Your Perfect Ride</p>
+                  <p className="text-[#0F0F1A] font-bold font-syne text-sm">
+                    Find Your Perfect Ride
+                  </p>
                 </div>
 
                 {/* Row 1: city + 2 date-time pickers */}
@@ -584,7 +637,9 @@ export default function HomeClient() {
                         className="flex-1 bg-transparent text-[#0F0F1A] font-medium appearance-none cursor-pointer focus:outline-none"
                       >
                         {activeCities.map((c) => (
-                          <option key={c.slug} value={c.name}>{c.name}</option>
+                          <option key={c.slug} value={c.name}>
+                            {c.name}
+                          </option>
                         ))}
                       </select>
                     </div>
@@ -615,7 +670,11 @@ export default function HomeClient() {
                       label="Drop"
                       value={dropDateTime}
                       onChange={setDropDateTime}
-                      minDateTime={pickupDateTime ? addHoursToSlot(pickupDateTime, MIN_BOOKING_HOURS) : undefined}
+                      minDateTime={
+                        pickupDateTime
+                          ? addHoursToSlot(pickupDateTime, MIN_BOOKING_HOURS)
+                          : undefined
+                      }
                       placeholder="Pick date & time"
                       hint={`Minimum ${MIN_BOOKING_HOURS} hours from pickup`}
                       error={!!searchError && !dropDateTime}
@@ -632,7 +691,9 @@ export default function HomeClient() {
                 {/* Row 2: Search button + quick cities */}
                 <div className="res_buttons flex items-center gap-3 pt-3 border-t border-[#E4E5EF]">
                   <div className="flex items-center gap-1.5 flex-1 flex-wrap">
-                    <span className="text-[#9090A8] text-[10px] font-semibold shrink-0">Quick city:</span>
+                    <span className="text-[#9090A8] text-[10px] font-semibold shrink-0">
+                      Quick city:
+                    </span>
                     {activeCities.map((c) => (
                       <button
                         key={c.slug}
@@ -641,7 +702,7 @@ export default function HomeClient() {
                           "px-2.5 py-1 rounded-lg text-[10px] font-semibold transition-all",
                           selectedCity === c.name
                             ? "bg-[#E8540A] text-white"
-                            : "bg-[#F8F9FC] text-[#9090A8] hover:bg-[#FFF3ED] hover:text-[#E8540A]"
+                            : "bg-[#F8F9FC] text-[#9090A8] hover:bg-[#FFF3ED] hover:text-[#E8540A]",
                         )}
                       >
                         {c.name}
@@ -692,12 +753,23 @@ export default function HomeClient() {
                 {[
                   { value: "2587+", label: "Bookings Done" },
                   { value: "101", label: "Cars Available" },
-                  { value: "4.9★", label: "Avg Rating" },
+                  { value: "4.9", label: "Avg Rating" },
                   { value: "20+", label: "Years Trust" },
                 ].map((s) => (
                   <div key={s.label}>
-                    <div className="text-white font-black text-2xl font-syne">{s.value}</div>
-                    <div className="text-white/45 text-xs mt-0.5">{s.label}</div>
+                    <div className="inline-flex items-center gap-1 text-white font-black text-2xl font-syne">
+                      {s.value}
+                      {s.label === "Avg Rating" && (
+                        <Star
+                          size={16}
+                          className="fill-yellow-400 text-yellow-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </div>
+                    <div className="text-white/45 text-xs mt-0.5">
+                      {s.label}
+                    </div>
                   </div>
                 ))}
               </motion.div>
@@ -716,9 +788,13 @@ export default function HomeClient() {
                   alt="Premium self-drive car"
                   className="w-full h-[520px] object-cover object-center"
                   onError={(e) => {
-                    const container = (e.currentTarget as HTMLImageElement).parentElement;
-                    if (container) container.style.background = "linear-gradient(135deg,#1C1C2E,#2E1C0F)";
-                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                    const container = (e.currentTarget as HTMLImageElement)
+                      .parentElement;
+                    if (container)
+                      container.style.background =
+                        "linear-gradient(135deg,#1C1C2E,#2E1C0F)";
+                    (e.currentTarget as HTMLImageElement).style.display =
+                      "none";
                   }}
                 />
                 {/* Overlay */}
@@ -726,23 +802,34 @@ export default function HomeClient() {
 
                 {/* Floating price card */}
                 <div className="absolute bottom-6 left-6 bg-white/95 backdrop-blur-xl rounded-2xl px-5 py-4 shadow-xl">
-                  <p className="text-[#9090A8] text-xs font-semibold mb-1">Starting from</p>
-                  <p className="text-[#E8540A] font-black font-syne text-2xl leading-none">
-                    Rs. 92<span className="text-sm font-semibold text-[#4A4A6A]">/hr</span>
+                  <p className="text-[#9090A8] text-xs font-semibold mb-1">
+                    Starting from
                   </p>
-                  <p className="text-[#9090A8] text-xs mt-1">Petrol · Manual · 5 Seats</p>
+                  <p className="text-[#E8540A] font-black font-syne text-2xl leading-none">
+                    Rs. 92
+                    <span className="text-sm font-semibold text-[#4A4A6A]">
+                      /hr
+                    </span>
+                  </p>
+                  <p className="text-[#9090A8] text-xs mt-1">
+                    Petrol · Manual · 5 Seats
+                  </p>
                 </div>
 
                 {/* Rating badge */}
                 <div className="absolute top-6 right-6 bg-white/95 backdrop-blur-xl rounded-xl px-4 py-2.5 shadow-xl flex items-center gap-2">
                   <Star size={14} className="text-yellow-400 fill-yellow-400" />
                   <span className="font-black text-[#0F0F1A] text-sm">4.9</span>
-                  <span className="text-[#9090A8] text-xs">· 2500+ reviews</span>
+                  <span className="text-[#9090A8] text-xs">
+                    · 2500+ reviews
+                  </span>
                 </div>
 
                 {/* GPS badge */}
                 <div className="absolute top-6 left-6 bg-[#E8540A] rounded-xl px-3 py-2 shadow-xl">
-                  <p className="text-white text-xs font-bold">📍 GPS Enabled</p>
+                  <p className="flex items-center gap-1 text-white text-xs font-bold">
+                    <MapPin size={12} aria-hidden="true" /> GPS Enabled
+                  </p>
                 </div>
               </div>
             </motion.div>
@@ -755,7 +842,9 @@ export default function HomeClient() {
           transition={{ repeat: Infinity, duration: 2 }}
           className="textmain absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
         >
-          <span className="text-white/30 text-[10px] tracking-widest uppercase">Scroll</span>
+          <span className="text-white/30 text-[10px] tracking-widest uppercase">
+            Scroll
+          </span>
           <div className="w-px h-6 bg-gradient-to-b from-white/30 to-transparent" />
         </motion.div>
       </section>
@@ -765,16 +854,18 @@ export default function HomeClient() {
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-5">
           <div className="flex flex-wrap items-center justify-center gap-8">
             {[
-              { icon: "🔒", label: "Secure Payments" },
-              { icon: "📋", label: "Paperless KYC" },
-              { icon: "🚗", label: "Verified Fleet" },
-              { icon: "📍", label: "GPS Tracking" },
-              { icon: "🛡️", label: "Fully Insured" },
-              { icon: "💬", label: "24/7 Support" },
-            ].map((b) => (
-              <div key={b.label} className="flex items-center gap-2">
-                <span className="text-lg">{b.icon}</span>
-                <span className="text-[#4A4A6A] text-sm font-semibold whitespace-nowrap">{b.label}</span>
+              { icon: Lock, label: "Secure Payments" },
+              { icon: FileCheck, label: "Paperless KYC" },
+              { icon: Car, label: "Verified Fleet" },
+              { icon: MapPin, label: "GPS Tracking" },
+              { icon: Shield, label: "Fully Insured" },
+              { icon: MessageCircle, label: "24/7 Support" },
+            ].map(({ icon: Icon, label }) => (
+              <div key={label} className="flex items-center gap-2">
+                <Icon size={16} className="text-[#E8540A]" aria-hidden="true" />
+                <span className="text-[#4A4A6A] text-sm font-semibold whitespace-nowrap">
+                  {label}
+                </span>
               </div>
             ))}
           </div>
@@ -782,18 +873,20 @@ export default function HomeClient() {
       </section>
 
       {/* ─── POPULAR CARS ───────────────────────────────────────────────────── */}
-      <section className="py-20 bg-[#F8F9FC]">
+      <section className="py-24 bg-[#F8F9FC]">
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           <SectionInView>
             {/* Header */}
             <motion.div variants={fadeInUp} className="text-center mb-12">
-              <div className="section-chip mx-auto w-fit mb-4">🚗 Our Fleet</div>
-              <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-4">
-                Popular Cars in Delhi NCR
+              <div className="section-chip mx-auto w-fit mb-4">
+                <Car size={14} aria-hidden="true" /> Our Fleet
+              </div>
+              <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-5 tracking-[-0.035em]">
+                Popular Self Drive Cars in Delhi
               </h2>
               <p className="text-[#4A4A6A] text-lg max-w-xl mx-auto">
-                Choose from our curated fleet of verified, well-maintained self-drive
-                cars at unbeatable prices.
+                Hatchbacks, automatics, SUVs and 7 seaters, all 2021 or newer
+                BS6 models. Pick a car and see the exact price for your dates.
               </p>
             </motion.div>
 
@@ -810,7 +903,7 @@ export default function HomeClient() {
                     "px-5 py-2 rounded-full text-sm font-semibold transition-all",
                     activeCarFilter === tab
                       ? "bg-[#E8540A] text-white shadow-[0_4px_16px_rgba(232,84,10,0.35)]"
-                      : "bg-white text-[#4A4A6A] border border-[#E4E5EF] hover:border-[#E8540A]/50 hover:text-[#E8540A]"
+                      : "bg-white text-[#4A4A6A] border border-[#E4E5EF] hover:border-[#E8540A]/50 hover:text-[#E8540A]",
                   )}
                 >
                   {tab}
@@ -825,7 +918,11 @@ export default function HomeClient() {
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
             >
               {filteredCars.map((car) => (
-                <CarCard key={car.id} car={car} bookUrl={buildCarBookUrl(car)} />
+                <CarCard
+                  key={car.id}
+                  car={car}
+                  bookUrl={buildCarBookUrl(car)}
+                />
               ))}
             </motion.div>
 
@@ -851,13 +948,15 @@ export default function HomeClient() {
         <div className="max-w-7xl mx-auto px-6 lg:px-12 relative">
           <SectionInView>
             <motion.div variants={fadeInUp} className="text-center mb-16">
-              <div className="section-chip mx-auto w-fit mb-4">⚡ Why Choose Us</div>
+              <div className="section-chip mx-auto w-fit mb-4">
+                <Zap size={14} aria-hidden="true" /> Why Choose Us
+              </div>
               <h2 className="text-4xl md:text-5xl font-black font-syne text-white mb-4">
                 The Veekay Difference
               </h2>
               <p className="text-white/50 text-lg max-w-xl mx-auto">
-                We don&apos;t just rent cars — we deliver an experience built on trust,
-                transparency, and technology.
+                We don&apos;t just rent cars — we deliver an experience built on
+                trust, transparency, and technology.
               </p>
             </motion.div>
 
@@ -866,7 +965,7 @@ export default function HomeClient() {
                 <motion.div
                   key={feature.title}
                   variants={scaleIn}
-                  className="bg-[#17172A] border border-[#2A2A3E] rounded-2xl p-6 group hover:border-[#E8540A]/40 hover:-translate-y-2 transition-all duration-300"
+                  className="bg-[#17172A] border border-[#2A2A3E] rounded-[20px] p-7 group hover:border-[#E8540A]/50 hover:-translate-y-2 transition-all duration-300"
                 >
                   <div
                     className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
@@ -877,7 +976,9 @@ export default function HomeClient() {
                   <h3 className="text-white font-bold font-syne text-lg mb-2 group-hover:text-[#E8540A] transition-colors">
                     {feature.title}
                   </h3>
-                  <p className="text-white/45 text-sm leading-relaxed">{feature.description}</p>
+                  <p className="text-white/45 text-sm leading-relaxed">
+                    {feature.description}
+                  </p>
                 </motion.div>
               ))}
             </div>
@@ -920,18 +1021,20 @@ export default function HomeClient() {
         <div className="max-w-7xl mx-auto px-6 lg:px-12">
           <SectionInView>
             <motion.div variants={fadeInUp} className="text-center mb-16">
-              <div className="section-chip mx-auto w-fit mb-4">📋 Simple Process</div>
+              <div className="section-chip mx-auto w-fit mb-4">
+                <FileCheck size={14} aria-hidden="true" /> Simple Process
+              </div>
               <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-4">
                 How It Works
               </h2>
               <p className="text-[#4A4A6A] text-lg max-w-xl mx-auto">
-                From search to steering wheel — booking a self-drive car with Veekay
-                takes just 3 easy steps.
+                From search to steering wheel — booking a self-drive car with
+                Veekay takes just 3 easy steps.
               </p>
             </motion.div>
 
             <div className="relative">
-              <div className="hidden lg:block absolute top-16 left-1/2 -translate-x-1/2 w-2/3 h-0.5 bg-gradient-to-r from-[#E8540A]/30 via-[#10B981]/30 to-[#6366F1]/30" />
+              <div className="hidden lg:block absolute top-10 left-1/2 z-0 h-px w-2/3 -translate-x-1/2 bg-gradient-to-r from-[#E8540A]/40 via-[#10B981]/40 to-[#6366F1]/40" />
 
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {STEPS.map((step, idx) => (
@@ -939,20 +1042,21 @@ export default function HomeClient() {
                     key={step.step}
                     variants={fadeInUp}
                     custom={idx}
-                    className="relative flex flex-col items-center text-center"
+                    className="relative z-10 flex flex-col items-center text-center"
                   >
                     <div className="relative mb-6">
                       <div
                         className="w-20 h-20 rounded-2xl flex items-center justify-center shadow-lg relative z-10"
                         style={{
-                          background: `linear-gradient(135deg, ${step.color}20, ${step.color}08)`,
+                          backgroundColor: "#F8F9FC",
+                          backgroundImage: `linear-gradient(135deg, ${step.color}20, ${step.color}08)`,
                           border: `2px solid ${step.color}30`,
                         }}
                       >
                         <step.icon size={32} style={{ color: step.color }} />
                       </div>
                       <div
-                        className="absolute -top-2 -right-2 w-7 h-7 rounded-full flex items-center justify-center text-white font-black text-xs"
+                        className="absolute -top-2 -right-2 z-20 w-7 h-7 rounded-full flex items-center justify-center text-white font-black text-xs"
                         style={{ backgroundColor: step.color }}
                       >
                         {step.step}
@@ -968,7 +1072,10 @@ export default function HomeClient() {
 
                     {idx < STEPS.length - 1 && (
                       <div className="lg:hidden mt-6">
-                        <ChevronRight size={24} className="text-[#E8540A] rotate-90" />
+                        <ChevronRight
+                          size={24}
+                          className="text-[#E8540A] rotate-90"
+                        />
                       </div>
                     )}
                   </motion.div>
@@ -994,7 +1101,8 @@ export default function HomeClient() {
         ref={statsRef}
         className="py-20 relative overflow-hidden"
         style={{
-          background: "linear-gradient(135deg, #E8540A 0%, #C94508 50%, #FF6B35 100%)",
+          background:
+            "linear-gradient(135deg, #E8540A 0%, #C94508 50%, #FF6B35 100%)",
         }}
       >
         <div className="absolute top-0 right-0 w-72 h-72 bg-white rounded-full opacity-[0.05] translate-x-1/3 -translate-y-1/3 pointer-events-none" />
@@ -1024,7 +1132,9 @@ export default function HomeClient() {
                     "0"
                   )}
                 </div>
-                <div className="text-white/80 font-semibold text-base">{stat.label}</div>
+                <div className="text-white/80 font-semibold text-base">
+                  {stat.label}
+                </div>
               </div>
             ))}
           </div>
@@ -1040,12 +1150,15 @@ export default function HomeClient() {
               className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4"
             >
               <div>
-                <div className="section-chip w-fit mb-3">⭐ Reviews</div>
-                <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-2">
+                <div className="section-chip w-fit mb-3">
+                  <Star size={14} aria-hidden="true" /> Reviews
+                </div>
+                <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-3 tracking-[-0.035em]">
                   What Our Customers Say
                 </h2>
                 <p className="text-[#4A4A6A] text-base">
-                  2500+ verified reviews. 4.9★ average rating across all platforms.
+                  2500+ verified reviews. 4.9 average rating across all
+                  platforms.
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -1057,7 +1170,7 @@ export default function HomeClient() {
                     "w-10 h-10 rounded-full border flex items-center justify-center transition-all",
                     reviewPage === 0
                       ? "border-[#E4E5EF] text-[#9090A8] cursor-not-allowed"
-                      : "border-[#E8540A] text-[#E8540A] hover:bg-[#E8540A] hover:text-white"
+                      : "border-[#E8540A] text-[#E8540A] hover:bg-[#E8540A] hover:text-white",
                   )}
                 >
                   <ChevronLeft size={18} />
@@ -1075,7 +1188,7 @@ export default function HomeClient() {
                     "w-10 h-10 rounded-full border flex items-center justify-center transition-all",
                     reviewPage === totalReviewPages - 1
                       ? "border-[#E4E5EF] text-[#9090A8] cursor-not-allowed"
-                      : "border-[#E8540A] text-[#E8540A] hover:bg-[#E8540A] hover:text-white"
+                      : "border-[#E8540A] text-[#E8540A] hover:bg-[#E8540A] hover:text-white",
                   )}
                 >
                   <ChevronRight size={18} />
@@ -1102,7 +1215,7 @@ export default function HomeClient() {
                   onClick={() => setReviewPage(i)}
                   className={cn(
                     "h-2 rounded-full transition-all",
-                    i === reviewPage ? "w-8 bg-[#E8540A]" : "w-2 bg-[#E4E5EF]"
+                    i === reviewPage ? "w-8 bg-[#E8540A]" : "w-2 bg-[#E4E5EF]",
                   )}
                 />
               ))}
@@ -1120,13 +1233,15 @@ export default function HomeClient() {
               className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4"
             >
               <div>
-                <div className="section-chip w-fit mb-3">📝 Our Blog</div>
+                <div className="section-chip w-fit mb-3">
+                  <BookOpen size={14} aria-hidden="true" /> Our Blog
+                </div>
                 <h2 className="text-4xl md:text-5xl font-black font-syne text-[#0F0F1A] mb-2">
                   Tips, Guides & Travel Stories
                 </h2>
                 <p className="text-[#4A4A6A] text-base max-w-md">
-                  Stay informed with our latest articles on road trips, car care, and
-                  self-drive travel.
+                  Stay informed with our latest articles on road trips, car
+                  care, and self-drive travel.
                 </p>
               </div>
               <Link
@@ -1142,64 +1257,69 @@ export default function HomeClient() {
               {latestBlogs.map((blog, idx) => {
                 const style = BLOG_TAG_STYLES[idx % BLOG_TAG_STYLES.length];
                 return (
-                <motion.article
-                  key={blog._id}
-                  variants={fadeInUp}
-                  custom={idx}
-                  className="bg-white rounded-2xl overflow-hidden border border-[#E4E5EF] shadow-[0_4px_24px_rgba(0,0,0,0.06)] card-hover group"
-                >
-                  {/* Blog cover image */}
-                  <div
-                    className={cn(
-                      "aspect-[16/9] bg-gradient-to-br relative overflow-hidden",
-                      style.gradient
-                    )}
+                  <motion.article
+                    key={blog._id}
+                    variants={fadeInUp}
+                    custom={idx}
+                    className="bg-white rounded-[20px] overflow-hidden border border-[#E4E5EF]/80 shadow-[0_8px_32px_rgba(15,15,26,0.06)] card-hover group"
                   >
-                    {blog.coverImage && (
-                      <CoverImage
-                        src={blog.coverImage}
-                        alt={blog.title}
-                        className="group-hover:scale-105 transition-transform duration-500"
-                        onError={(e) => {
-                          (e.currentTarget as HTMLImageElement).style.opacity = "0";
-                        }}
-                      />
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                    {blog.tags?.[0] && (
-                      <div
-                        className="absolute top-4 left-4 px-3 py-1 rounded-full text-white text-xs font-bold shadow-md"
-                        style={{ backgroundColor: style.tagColor }}
-                      >
-                        {blog.tags[0]}
-                      </div>
-                    )}
-                    <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full">
-                      <span className="text-white text-xs font-medium">
-                        {blog.readTime} min read
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="p-6">
-                    <div className="text-[#9090A8] text-xs mb-3">
-                      {new Date(blog.publishedAt).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" })}
-                    </div>
-                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg leading-snug mb-3 group-hover:text-[#E8540A] transition-colors line-clamp-2">
-                      {blog.title}
-                    </h3>
-                    <p className="text-[#4A4A6A] text-sm leading-relaxed line-clamp-3 mb-5">
-                      {blog.excerpt}
-                    </p>
-                    <Link
-                      href={`/blog/${blog.slug}`}
-                      className="flex items-center gap-2 text-[#E8540A] text-sm font-semibold hover:gap-3 transition-all"
+                    {/* Blog cover image */}
+                    <div
+                      className={cn(
+                        "aspect-[16/9] bg-gradient-to-br relative overflow-hidden",
+                        style.gradient,
+                      )}
                     >
-                      Read Article
-                      <ArrowRight size={15} />
-                    </Link>
-                  </div>
-                </motion.article>
+                      {blog.coverImage && (
+                        <CoverImage
+                          src={blog.coverImage}
+                          alt={blog.title}
+                          className="group-hover:scale-105 transition-transform duration-500"
+                          onError={(e) => {
+                            (
+                              e.currentTarget as HTMLImageElement
+                            ).style.opacity = "0";
+                          }}
+                        />
+                      )}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                      {blog.tags?.[0] && (
+                        <div
+                          className="absolute top-4 left-4 px-3 py-1 rounded-full text-white text-xs font-bold shadow-md"
+                          style={{ backgroundColor: style.tagColor }}
+                        >
+                          {blog.tags[0]}
+                        </div>
+                      )}
+                      <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                        <span className="text-white text-xs font-medium">
+                          {blog.readTime} min read
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="p-6">
+                      <div className="text-[#9090A8] text-xs mb-3">
+                        {new Date(blog.publishedAt).toLocaleDateString(
+                          "en-IN",
+                          { month: "short", day: "numeric", year: "numeric" },
+                        )}
+                      </div>
+                      <h3 className="font-bold font-syne text-[#0F0F1A] text-lg leading-snug mb-3 group-hover:text-[#E8540A] transition-colors line-clamp-2">
+                        {blog.title}
+                      </h3>
+                      <p className="text-[#4A4A6A] text-sm leading-relaxed line-clamp-3 mb-5">
+                        {blog.excerpt}
+                      </p>
+                      <Link
+                        href={`/blog/${blog.slug}`}
+                        className="flex items-center gap-2 text-[#E8540A] text-sm font-semibold hover:gap-3 transition-all"
+                      >
+                        Read Article
+                        <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                  </motion.article>
                 );
               })}
             </div>
@@ -1212,8 +1332,11 @@ export default function HomeClient() {
         <div className="absolute inset-0 bg-gradient-to-br from-[#E8540A]/10 via-transparent to-[#6366F1]/10 pointer-events-none" />
         <div className="max-w-4xl mx-auto px-6 lg:px-12 text-center relative">
           <SectionInView>
-            <motion.div variants={fadeInUp} className="section-chip mx-auto w-fit mb-6">
-              🚀 Start Your Journey
+            <motion.div
+              variants={fadeInUp}
+              className="section-chip mx-auto w-fit mb-6"
+            >
+              <ArrowRight size={14} aria-hidden="true" /> Start Your Journey
             </motion.div>
             <motion.h2
               variants={fadeInUp}
@@ -1227,8 +1350,8 @@ export default function HomeClient() {
               variants={fadeInUp}
               className="text-white/55 text-lg mb-10 max-w-xl mx-auto"
             >
-              No driver. No restrictions. Just you, the car, and the open road. Join
-              thousands of smart travelers who choose Veekay.
+              No driver. No restrictions. Just you, the car, and the open road.
+              Join thousands of smart travelers who choose Veekay.
             </motion.p>
             <motion.div
               variants={fadeInUp}
@@ -1266,338 +1389,693 @@ export default function HomeClient() {
         </svg>
       </a>
 
-      {/* SEO content — hidden from view, kept for search engines */}
-      <div className="hidden">
-        <h2>Cheap Self Drive Car Rental Delhi Price: What You Actually Pay in 2026</h2>
-        <p>
-          Delhi is one of the most complicated cities to navigate in India. It is vast,
-          multi-layered, and keeps on changing. Public transportation can take you close but
-          hardly ever exactly where you want to go. Ride-hailing apps work, except when there is
-          surge pricing or the driver cancels at midnight. Having a car in Delhi will make you go
-          crazy with parking and EMIs. Then there is the option most people discover only after
-          the first try: rent a self-drive car and enjoy the freedom of being the master of your
-          own trip.
-        </p>
-        <p>
-          At the cheapest end, a self drive car rental in Delhi starts from around ₹92 per hour
-          for compact hatchbacks. Below is a fair estimate of the cost for different types of
-          vehicles.
-        </p>
+      {/* SEO content */}
+      <main className="homepage-content bg-white">
+        <section className="py-20 md:py-24 border-b border-[#E4E5EF]">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="grid lg:grid-cols-[1fr_2fr] gap-10 lg:gap-16 items-start">
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <Car size={14} aria-hidden="true" /> About Our Fleet
+                </div>
+                <h2 className="text-3xl md:text-5xl leading-tight font-black font-syne text-[#0F0F1A]">
+                  Self Drive Car on Rent in Delhi: Your Car, Your Schedule
+                </h2>
+                <div className="mt-6 grid grid-cols-2 gap-3">
+                  <img
+                    src={CAR_IMAGES.hatchback1}
+                    alt="Self-drive hatchback"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-28 w-full rounded-xl object-cover"
+                  />
+                  <img
+                    src={CAR_IMAGES.suv2}
+                    alt="Self-drive SUV"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-28 w-full rounded-xl object-cover"
+                  />
+                </div>
+              </div>
+              <div className="space-y-5 text-[#4A4A6A] leading-8 text-base md:text-lg">
+                <p>
+                  Looking for a{" "}
+                  <strong className="text-[#0F0F1A]">
+                    self drive car on rent in Delhi
+                  </strong>
+                  ? Veekay Cabs has offered{" "}
+                  <strong className="text-[#0F0F1A]">
+                    self drive car rental in Delhi
+                  </strong>{" "}
+                  since 2003, and today we run a fleet of 100+ recent cars, from
+                  ₹92 per hour hatchbacks to automatics, 7 seaters, the Mahindra
+                  Thar and the Toyota Fortuner. You choose the car, pick it up
+                  or get it delivered, and drive it yourself for as many hours
+                  or days as you need. Every 24 hours includes 250 km.
+                </p>
+                <p>
+                  Delhi is a city you need a car for. The metro takes you close,
+                  but rarely to the door. App cabs surge at peak hours and in
+                  the rain, while owning a car means EMIs, insurance and parking
+                  headaches. Taking a{" "}
+                  <strong className="text-[#0F0F1A]">
+                    car on rent in Delhi, self drive
+                  </strong>
+                  , sits in between: your own car when you need one, without the
+                  cost of owning it. It is ideal for errands, an airport run, a
+                  family function, time while a car is in the workshop, or a
+                  weekend drive to Jaipur or the hills.
+                </p>
+                <p>
+                  We serve Delhi and the wider NCR, including Noida, Gurugram,
+                  Ghaziabad, Greater Noida and Faridabad. Every car is a 2021 or
+                  newer BS6 model, GPS-enabled and inspected before each rental.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        <h3>Hatchbacks (Economy Segment)</h3>
-        <ul>
-          <li>Self drive car rental Delhi price per day (hatchback): ₹1,500 – ₹2,500</li>
-          <li>Great for city commutes, solo trips, and short-distance outstation drives</li>
-          <li>Fuel efficient and very easy to park even in the narrow lanes of Delhi</li>
-          <li>Examples: Toyota Glanza, Maruti Suzuki Brezza (compact), Hyundai Venue</li>
-        </ul>
+        <section className="bg-[#0F0F1A] py-20 md:py-24 text-white">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <IndianRupee size={14} aria-hidden="true" /> Transparent Rates
+                </div>
+                <h2 className="text-3xl md:text-5xl leading-tight font-black font-syne">
+                  Self Drive Car Rental Delhi Price List{" "}
+                  <span className="text-[#E8540A]">(2026)</span>
+                </h2>
+              </div>
+              <p className="text-white/55 max-w-md lg:text-right">
+                Starting rates from our live fleet. The exact price for your
+                dates is shown before payment.
+              </p>
+            </div>
 
-        <h3>Sedans &amp; Mid-Size SUVs</h3>
-        <ul>
-          <li>Self drive car rental Delhi price per day (sedan/mid-size SUV): ₹2,500 – ₹4,000</li>
-          <li>Comfortable for family trips, business meetings, and longer outstation drives</li>
-          <li>A good balance of space, mileage, and driving comfort</li>
-          <li>Examples: Hyundai Verna, Maruti Ciaz, Hyundai Creta, Mahindra Scorpio N</li>
-        </ul>
+            <div className="overflow-x-auto border-y border-[#2E2E45]">
+              <table className="w-full min-w-[760px] text-left text-sm md:text-base">
+                <thead>
+                  <tr className="border-b border-[#2E2E45] bg-[#1C1C2E] text-xs uppercase tracking-wider text-white/70">
+                    {[
+                      "Car",
+                      "Type",
+                      "Seats",
+                      "From per hour",
+                      "Approx. 24 hours",
+                      "Deposit",
+                    ].map((h) => (
+                      <th key={h} className="px-4 py-4 font-semibold">
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    [
+                      "Maruti Baleno / Swift",
+                      "Hatchback, manual",
+                      "5",
+                      "₹92",
+                      "₹2,208",
+                      "₹5,000",
+                    ],
+                    [
+                      "Toyota Glanza (petrol or CNG)",
+                      "Hatchback, manual",
+                      "5",
+                      "₹96",
+                      "₹2,304",
+                      "₹5,000",
+                    ],
+                    [
+                      "Maruti Baleno AT",
+                      "Hatchback, automatic",
+                      "5",
+                      "₹109",
+                      "₹2,616",
+                      "₹5,000",
+                    ],
+                    [
+                      "Toyota Taisor",
+                      "Compact SUV",
+                      "5",
+                      "₹134",
+                      "₹3,216",
+                      "₹5,000",
+                    ],
+                    ["Hyundai Creta", "SUV", "5", "₹167", "₹4,008", "₹5,000"],
+                    [
+                      "Toyota Rumion CNG",
+                      "7 seater",
+                      "7",
+                      "₹167",
+                      "₹4,008",
+                      "₹10,000",
+                    ],
+                    [
+                      "Mahindra Thar",
+                      "Off-roader",
+                      "4",
+                      "₹209",
+                      "₹5,016",
+                      "₹10,000",
+                    ],
+                    [
+                      "Toyota Innova Hycross",
+                      "7 seater, automatic",
+                      "7",
+                      "₹230",
+                      "₹5,520",
+                      "₹10,000",
+                    ],
+                    [
+                      "Mahindra Scorpio N",
+                      "7 seater SUV",
+                      "7",
+                      "₹230",
+                      "₹5,520",
+                      "₹10,000",
+                    ],
+                    [
+                      "Toyota Fortuner",
+                      "Premium SUV",
+                      "7",
+                      "₹459",
+                      "₹11,016",
+                      "₹30,000",
+                    ],
+                  ].map((row) => (
+                    <tr
+                      key={row[0]}
+                      className="border-b border-[#2E2E45] transition-colors odd:bg-white/[0.02] hover:bg-white/[0.06] last:border-b-0"
+                    >
+                      {row.map((cell, index) => (
+                        <td
+                          key={cell}
+                          className={`px-4 py-4 ${index === 0 ? "font-bold text-white" : index === 3 ? "font-bold text-[#FF8A4C] whitespace-nowrap" : "text-white/75 whitespace-nowrap"}`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
-        <h3>Premium &amp; Luxury SUVs</h3>
-        <ul>
-          <li>Daily rental for premium SUVs: ₹5,000 – ₹10,000+</li>
-          <li>Perfect for corporate travel, wedding events, or long Himalayan drives</li>
-          <li>Models: Toyota Fortuner, Toyota Hilux</li>
-        </ul>
+            <div className="grid md:grid-cols-[0.8fr_2fr] gap-8 mt-10">
+              <h3 className="text-xl font-bold font-syne">
+                How the rent is calculated
+              </h3>
+              <ul className="grid sm:grid-cols-2 gap-x-10 gap-y-4 text-white/65">
+                {[
+                  "By the hour — pay for the exact hours booked. Online bookings start from 24 hours.",
+                  "250 km per day included; extra kilometres are charged at the displayed rate.",
+                  "Fuel — collect with a full tank and return with a full tank.",
+                  "Deposit — fully refundable after the car is checked.",
+                  "Tolls, parking and traffic challans are not included.",
+                ].map((item) => (
+                  <li key={item} className="border-l-2 border-[#E8540A] pl-4">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
-        <h3>Important Pricing Notes</h3>
-        <ul>
-          <li>Renting a self-drive car in Delhi costs 30% – 40% less than hiring a car with a driver.</li>
-          <li>You are responsible for fuel charges, so you only pay for the fuel you use.</li>
-          <li>
-            Rentals usually include a package of 120 – 250 km per day; extra kilometres are
-            charged per km.
-          </li>
-          <li>
-            The refundable security deposit ranges from ₹2,000 to ₹10,000 depending on the
-            vehicle category.
-          </li>
-          <li>
-            Before booking, always get an all-inclusive price break-up that covers GST, insurance,
-            and cleaning fees.
-          </li>
-        </ul>
+        <section className="py-20 md:py-24">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="grid lg:grid-cols-[1.25fr_0.75fr] gap-12 lg:gap-20 items-start">
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <Tag size={14} aria-hidden="true" /> Budget Smart
+                </div>
+                <h2 className="text-3xl md:text-5xl leading-tight font-black font-syne text-[#0F0F1A] mb-6">
+                  Cheapest Self Drive Car Rental in Delhi
+                </h2>
+                <p className="text-[#4A4A6A] text-lg leading-8">
+                  The Maruti Baleno or Swift starts at{" "}
+                  <strong className="text-[#0F0F1A]">₹92 per hour</strong>,
+                  about ₹2,208 for a full day. For lots of city driving, the
+                  Toyota Glanza CNG at ₹96 per hour lowers running costs
+                  compared with petrol. The exact fare for your dates is always
+                  shown before payment.
+                </p>
+              </div>
+              <div>
+                <p className="text-sm font-bold uppercase tracking-widest text-[#9090A8] mb-5">
+                  Three ways to save
+                </p>
+                <div className="divide-y divide-[#E4E5EF] border-y border-[#E4E5EF]">
+                  {[
+                    "Choose the smallest car that fits your group.",
+                    "Plan pickup time to avoid paying for unused hours.",
+                    "Keep travel within 250 km a day or book an extra day.",
+                  ].map((tip, index) => (
+                    <div key={tip} className="flex gap-4 py-4">
+                      <span className="text-[#E8540A] font-black font-syne">
+                        0{index + 1}
+                      </span>
+                      <p className="text-[#4A4A6A]">{tip}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
 
-        <h2>Who Should Book a Self-Drive Car in Delhi?</h2>
-        <p>
-          Most people don&apos;t expect to become a self-driver. But a self drive car for rent in
-          Delhi actually matches the needs of a much larger group than people generally realize.
-        </p>
-        <p>
-          <strong>The Weekend Escapee</strong> — if you live in Noida or Dwarka and plan to drive
-          to Mussoorie or Lansdowne without a cab driver, you can book on Friday evening and
-          return Sunday night. The total cost with fuel is often less than hiring a cab both ways.
-        </p>
-        <p>
-          <strong>The Corporate Traveller</strong> — meetings across several locations in Delhi
-          NCR can be tiring by Uber. A car on rent in Delhi self drive gives you a reliable,
-          private vehicle for the entire day — no waiting, no surge pricing, no hassle.
-        </p>
-        <p>
-          <strong>The Family on a Budget</strong> — along with driver food and accommodation, a
-          driver alone can cost ₹1,500 – ₹2,500 per day on a 5-day Rajasthan trip. Hire a
-          self-driven SUV instead and put that money towards better hotels.
-        </p>
-        <p>
-          <strong>The Airport Traveller</strong> — a shared cab for an early morning or late night
-          flight is stressful. Self drive car rental Delhi airport gives you the freedom to park
-          right at the terminal, manage your own time, and skip the anxiety of a late driver.
-        </p>
+        <section className="py-20 md:py-24 bg-[#F8F9FC] border-y border-[#E4E5EF]">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="mb-8">
+              <div className="section-chip w-fit mb-5">
+                <Car size={14} aria-hidden="true" /> Choose By Trip
+              </div>
+              <h2 className="text-3xl md:text-5xl font-black font-syne text-[#0F0F1A]">
+                Self Drive Cars in Delhi for Every Kind of Trip
+              </h2>
+            </div>
 
-        <h2>VeekayCabs Self-Drive Fleet Options for Every Trip Type</h2>
-        <p>
-          VeekayCabs has structured car rental Delhi self drive to offer diversity along with
-          honesty. Since there are various modes of travel in the capital, it&apos;s impossible to
-          cater to the whole market with a single product — so the fleet spans several classes.
-        </p>
+            <div className="divide-y divide-[#E4E5EF] border-t border-[#E4E5EF]">
+              {[
+                [
+                  "01",
+                  "Hatchbacks for city driving",
+                  "Maruti Baleno, Swift and Toyota Glanza are easy to park and start at ₹92 per hour. Ideal for commutes, errands, airport runs and short trips.",
+                ],
+                [
+                  "02",
+                  "Automatic cars for Delhi traffic",
+                  "Baleno AT, Creta, Scorpio N, Innova Hycross and Fortuner make stop-and-go routes like the Ring Road, ITO and Ashram easier.",
+                ],
+                [
+                  "03",
+                  "SUVs and 7 seaters for families",
+                  "Creta, Taisor, Rumion, Innova Hycross and Scorpio N suit weddings, family trips and longer drives. One larger car can replace two cabs.",
+                ],
+                [
+                  "04",
+                  "Mahindra Thar for road trips",
+                  "The classic Thar starts at ₹209 per hour. The 5-door Thar Roxx automatic starts at ₹271 per hour for hills, photo shoots and weekends.",
+                ],
+                [
+                  "05",
+                  "Luxury for weddings and occasions",
+                  "Choose the Fortuner from ₹459 per hour, Fortuner Legender, Toyota Camry or Land Rover Defender. Luxury vehicles need advance booking and a higher deposit.",
+                ],
+              ].map(([number, title, copy]) => (
+                <div
+                  key={title}
+                  className="grid md:grid-cols-[40px_280px_1fr] gap-4 md:gap-6 py-4 items-start"
+                >
+                  <span className="text-sm font-bold text-[#E8540A]">
+                    {number}
+                  </span>
+                  <h3 className="text-xl md:text-2xl font-black font-syne text-[#0F0F1A]">
+                    {title}
+                  </h3>
+                  <p className="text-[#4A4A6A] leading-7">{copy}</p>
+                </div>
+              ))}
+            </div>
 
-        <h3>Self Drive Hatchback on Rent Delhi</h3>
-        <p>
-          Hatchbacks are the leading choice among residents who prefer a car for city use.
-          Travelling in a metropolitan area like Delhi without getting stuck in traffic becomes
-          realistic with a small car, and CNG variants keep running costs very low. A client
-          favourite is the Toyota Glanza (Manual and Automatic available) — dependable, frugal,
-          and easy to operate.
-        </p>
+            <div className="mt-8 border-t border-[#0F0F1A]">
+              <table className="w-full text-sm md:text-base">
+                <thead>
+                  <tr className="border-b border-[#D8DAE6] bg-[#F1F2F7]">
+                    {["Your need", "Best choice", "From per hour"].map((h) => (
+                      <th
+                        key={h}
+                        className="px-3 py-4 text-left text-xs font-bold uppercase tracking-wider text-[#6D6D85] first:pl-4"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E5EF]">
+                  {[
+                    ["Lowest price", "Baleno or Swift", "₹92"],
+                    ["Low running cost", "Glanza CNG", "₹96"],
+                    ["Easy in traffic", "Baleno AT", "₹109"],
+                    ["Family of 5", "Creta", "₹167"],
+                    [
+                      "Family of 7",
+                      "Rumion CNG or Innova Hycross",
+                      "₹167–₹230",
+                    ],
+                    ["Hills and adventure", "Thar or Scorpio N", "₹209–₹230"],
+                    ["Luxury and occasions", "Fortuner or Camry", "₹459–₹625"],
+                  ].map((row) => (
+                    <tr
+                      key={row[0]}
+                      className="transition-colors hover:bg-[#FFF3ED]"
+                    >
+                      {row.map((cell, index) => (
+                        <td
+                          key={cell}
+                          className={`px-3 py-4 ${index === 0 ? "pl-4 font-semibold text-[#0F0F1A]" : index === 2 ? "font-bold text-[#C94508] whitespace-nowrap" : "text-[#4A4A6A]"}`}
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
 
-        <h3>Self Drive Automatic Car Rental Delhi</h3>
-        <p>
-          Automatic transmission vehicles are fast becoming the top segment in the rental market.
-          Whether you learned to drive on an automatic or just want to simplify stop-and-go
-          traffic, this is the vehicle for you. Several SUVs and hatchbacks are available as
-          automatics, with only a small difference in price compared to manuals.
-        </p>
+        <section className="py-20 md:py-24">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="grid lg:grid-cols-2 gap-14 lg:gap-20">
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <Plane size={14} aria-hidden="true" /> Airport
+                </div>
+                <h2 className="text-3xl md:text-4xl font-black font-syne text-[#0F0F1A] mb-5">
+                  Self Drive Car Rental at Delhi Airport
+                </h2>
+                <p className="text-[#4A4A6A] leading-8">
+                  Arriving at IGI Airport or flying out early? A self drive car
+                  in Delhi airport terminals saves a taxi queue and late-night
+                  cab hunt. Book ahead with your flight time, and confirm the
+                  available handover area near Terminal 1 or Terminal 3 or
+                  delivery to an Aerocity hotel. Leave enough time to refuel and
+                  return the car without rushing.{" "}
+                  <Link
+                    href="/car/self-drive-car-rental-near-all-delhi-airport-terminals"
+                    className="text-[#E8540A] font-semibold"
+                  >
+                    Read the airport guide
+                  </Link>
+                  .
+                </p>
+              </div>
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <MapPin size={14} aria-hidden="true" /> Delhi &amp; NCR
+                </div>
+                <h2 className="text-3xl md:text-4xl font-black font-syne text-[#0F0F1A] mb-5">
+                  Self Drive Car on Rent Across Delhi and NCR
+                </h2>
+                <p className="text-[#4A4A6A] leading-8">
+                  Pick up at our{" "}
+                  <Link
+                    href="/car/self-drive-car-in-ganesh-nagar"
+                    className="text-[#E8540A] font-semibold"
+                  >
+                    Ganesh Nagar hub
+                  </Link>
+                  , East Delhi, or arrange doorstep delivery for about
+                  ₹1,000–₹2,000, subject to location and booking details. We
+                  serve Delhi, Noida, Gurugram, Ghaziabad, Greater Noida and
+                  Faridabad.
+                </p>
+              </div>
+            </div>
 
-        <h3>Hourly Self Drive Car Rental Delhi</h3>
-        <p>
-          Few trips need a car for the whole day. VeekayCabs&apos; Hourly Self Drive Car Rental
-          Delhi plan is well suited for short periods — half-day errands, airport pickups or
-          drop-offs, and similar needs. The minimum booking is generally 3 – 4 hours, perfect for
-          someone who needs a car for a morning meeting and nothing else.
-        </p>
+            <div className="mt-14 grid md:grid-cols-2 lg:grid-cols-3 border-t border-l border-[#E4E5EF]">
+              {[
+                [
+                  "Central and New Delhi",
+                  "Connaught Place, Karol Bagh, Jhandewalan",
+                ],
+                ["South Delhi", "Saket, Vasant Kunj, Lajpat Nagar, Sultanpur"],
+                [
+                  "West Delhi",
+                  "Dwarka, Najafgarh, Uttam Nagar, Rajouri Garden",
+                ],
+                ["East Delhi", "Ganesh Nagar, Mayur Vihar, Dilshad Garden"],
+                ["North Delhi", "Pitampura and nearby"],
+                [
+                  "Noida and Greater Noida",
+                  "Sectors 15A–136, Noida Extension, Pari Chowk",
+                ],
+                ["Gurugram", "Cyber City, MG Road area"],
+                ["Ghaziabad", "Indirapuram, Vaishali, Vasundhara"],
+                ["Faridabad", "Central sectors, NIT, Greater Faridabad"],
+              ].map(([area, places]) => (
+                <div
+                  key={area}
+                  className="p-5 border-r border-b border-[#E4E5EF]"
+                >
+                  <p className="font-bold text-[#0F0F1A] mb-2">{area}</p>
+                  <p className="text-sm text-[#4A4A6A]">{places}</p>
+                </div>
+              ))}
+            </div>
 
-        <h3>Luxury Self Drive Car Hire Delhi</h3>
-        <p>
-          The Fortuner, the Hilux, and upscale automatic SUVs are for those who consider driving
-          part of the experience — a day on mountain roads to Manali or a formal event in South
-          Delhi. With VeekayCabs you also get full insurance, GPS, and 24/7 support.
-        </p>
+            <div className="mt-14 flex flex-col md:flex-row md:items-end justify-between gap-8 border-t border-[#0F0F1A] pt-8">
+              <div className="max-w-2xl">
+                <h3 className="text-2xl md:text-3xl font-black font-syne text-[#0F0F1A] mb-3">
+                  Self Drive Car Hire in Delhi for Outstation Trips
+                </h3>
+                <p className="text-[#4A4A6A] leading-8">
+                  Road trips start in Delhi for Agra, Mathura, Jaipur,
+                  Rishikesh, Mussoorie, Shimla and Manali. Each day includes 250
+                  km and interstate travel is allowed. Plan two days for Agra or
+                  Vrindavan, two to three for Jaipur or Rishikesh, three to four
+                  for Mussoorie or Shimla, and five for Manali.
+                </p>
+              </div>
+              <Link
+                href="/car/self-driven-car-for-outstation"
+                className="shrink-0 text-[#E8540A] font-bold flex items-center gap-2"
+              >
+                Outstation guide <ArrowRight size={16} />
+              </Link>
+            </div>
+          </div>
+        </section>
 
-        <h3>Rent a Car Without Driver Delhi</h3>
-        <p>
-          This is the fundamental service a self-drive car rental offers, and what sets it apart
-          from conventional taxis. When you rent a car without driver Delhi, the whole car is at
-          your disposal — no second opinions on directions, no forced conversation, no waiting on
-          anyone else&apos;s tea break. Just you, the car, and the road.
-        </p>
+        <section className="py-14 md:py-24 bg-[#F8F9FC] border-y border-[#E4E5EF]">
+          <div className="max-w-6xl mx-auto px-6 lg:px-12">
+            <div className="grid lg:grid-cols-[0.7fr_1.3fr] gap-8 lg:gap-20">
+              <div>
+                <div className="section-chip w-fit mb-5">
+                  <Shield size={14} aria-hidden="true" /> Trust &amp; Booking
+                </div>
+                <h2 className="text-3xl md:text-5xl leading-tight font-black font-syne text-[#0F0F1A] mb-5">
+                  What Makes a Good Self Drive Car Rental in Delhi?
+                </h2>
+                <p className="text-[#4A4A6A] leading-8">
+                  Compare recent vehicles, transparent pricing, real fleet
+                  choice, NCR coverage and service experience—not only the
+                  headline rate.
+                </p>
+              </div>
+              <div className="divide-y divide-[#E4E5EF] border-y border-[#E4E5EF]">
+                {[
+                  [
+                    "01",
+                    "Recent, well-kept cars",
+                    "2021 or newer, BS6 compliant, GPS-enabled and inspected before rental.",
+                  ],
+                  [
+                    "02",
+                    "Pricing you can check",
+                    "Hourly rates, deposits and delivery charges are shown before payment.",
+                  ],
+                  [
+                    "03",
+                    "Real choice",
+                    "100+ vehicles across hatchbacks, CNG, automatics, SUVs, 7 seaters and luxury models.",
+                  ],
+                  [
+                    "04",
+                    "Coverage across NCR",
+                    "Delivery is available across Delhi, Noida, Gurugram, Ghaziabad, Greater Noida and Faridabad.",
+                  ],
+                  [
+                    "05",
+                    "Experience since 2003",
+                    "Clear policies and long-term local car rental experience.",
+                  ],
+                ].map(([n, t, c]) => (
+                  <div
+                    key={n}
+                    className="grid grid-cols-[32px_minmax(0,1fr)] md:grid-cols-[50px_200px_minmax(0,1fr)] gap-x-3 md:gap-4 gap-y-1 md:gap-y-0 py-4 items-start"
+                  >
+                    <span className="text-[#E8540A] font-bold">{n}</span>
+                    <strong className="min-w-0 text-sm md:text-base leading-snug text-[#0F0F1A]">
+                      {t}
+                    </strong>
+                    <p className="col-start-2 md:col-start-auto min-w-0 text-sm md:text-base leading-6 text-[#4A4A6A]">
+                      {c}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
 
-        <h2>How VeekayCabs Makes the Rental Process Simple</h2>
-        <ol>
-          <li>Go to veekaycabs.com and choose your city and dates.</li>
-          <li>Filter the fleet by car type, fuel type, transmission, or number of seats.</li>
-          <li>Check prices — all prices are shown upfront, with no hidden charges.</li>
-          <li>Reserve your car online and get an instant confirmation — no call required.</li>
-          <li>
-            Pick up your car at the designated location, or opt for doorstep delivery where
-            available.
-          </li>
-          <li>Drive and return the car at the agreed location at the end of your rental period.</li>
-        </ol>
-        <p>
-          You will need a valid driving license (at least one year old) and one government ID.
-          Outstation trips may require an additional security deposit.
-        </p>
+            <div className="mt-16 grid lg:grid-cols-[1fr_1fr] gap-12 lg:gap-20">
+              <div>
+                <h2 className="text-3xl md:text-4xl font-black font-syne text-[#0F0F1A] mb-7">
+                  How to Book a Self Drive Car in Delhi
+                </h2>
+                <ol className="space-y-0 border-t border-[#E4E5EF]">
+                  {[
+                    <>
+                      <Link href="/book" className="text-[#E8540A] font-bold">
+                        Open the booking page
+                      </Link>
+                      , select Delhi and enter trip details.
+                    </>,
+                    "Select pickup and return time.",
+                    "Compare type, fuel, transmission and price.",
+                    "Complete one-time KYC with licence, Aadhaar and PAN.",
+                    "Pay a token amount to confirm.",
+                    "Collect or arrange delivery, inspect and photograph the car.",
+                    "Drive and return according to the rental agreement.",
+                  ].map((step, index) => (
+                    <li
+                      key={index}
+                      className="grid grid-cols-[42px_1fr] py-4 border-b border-[#E4E5EF]"
+                    >
+                      <span className="text-[#E8540A] font-black">
+                        {index + 1}
+                      </span>
+                      <span className="text-[#4A4A6A]">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
-        <h2>Self Drive Rental Cars in Delhi: City-Wise Pickup Locations</h2>
-        <p>
-          VeekayCabs serves the Delhi NCR area with several pickup points, so you&apos;re not
-          stuck relying on a single central office if you live in Dwarka or Vasundhara.
-        </p>
-        <ul>
-          <li>
-            Delhi: Ganesh Nagar (main hub), Aerocity, Connaught Place, Dwarka, Karol Bagh, Saket,
-            Lajpat Nagar, Pitampura, Vasant Kunj, Rajouri Garden, Uttam Nagar and more
-          </li>
-          <li>
-            Noida: Sector 15A, 16, 18, 52, 62, 63, 71, 135, 136, Noida Extension
-          </li>
-          <li>Ghaziabad: Indirapuram, Vasundhara, Vaishali, Crossing Republik</li>
-          <li>Gurgaon / Gurugram: Cyber City, MG Road zone</li>
-          <li>Greater Noida: Pari Chowk, Knowledge Park</li>
-        </ul>
-        <p>
-          If your locality isn&apos;t listed above, get in touch with the team — delivery is
-          possible for a few pincode zones not yet listed on the website.
-        </p>
+              <div>
+                <h3 className="text-2xl font-black font-syne text-[#0F0F1A] mb-5">
+                  Documents and rental rules
+                </h3>
+                <dl className="border-t border-[#E4E5EF]">
+                  {[
+                    ["Minimum age", "21 years or older"],
+                    [
+                      "Driving licence",
+                      "Valid Indian licence, at least one year old",
+                    ],
+                    ["ID", "Aadhaar card and PAN card"],
+                    ["Security deposit", "From ₹5,000, fully refundable"],
+                    ["Kilometres", "250 km per day; extra km charged per km"],
+                    ["Fuel", "Full tank at pickup and return full"],
+                    [
+                      "Restrictions",
+                      "No off-roading, racing, taxi use or lending the vehicle",
+                    ],
+                  ].map(([label, value]) => (
+                    <div
+                      key={label}
+                      className="grid grid-cols-[150px_1fr] gap-4 py-4 border-b border-[#E4E5EF]"
+                    >
+                      <dt className="font-bold text-[#0F0F1A]">{label}</dt>
+                      <dd className="text-[#4A4A6A]">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            </div>
 
-        <h2>Tips for First-Time Self-Drive Renters in Delhi</h2>
-        <ul>
-          <li>
-            Do a detailed inspection of the car before you leave with it. Photograph any existing
-            marks or dents and share them with the team — this protects you at the time of
-            return.
-          </li>
-          <li>
-            Note the fuel level at handover. Rentals usually operate on a full-to-full basis: you
-            get a full tank and are expected to return it full.
-          </li>
-          <li>
-            Planning an outstation trip? Chart the route in advance. Delhi has several toll plazas
-            and state border checkpoints, so keep your rental agreement and ID handy.
-          </li>
-          <li>
-            Keep an offline map downloaded, since mobile connectivity can drop in hilly areas if
-            you&apos;re headed to Uttarakhand or Himachal.
-          </li>
-          <li>
-            For city pickups, avoid rush hours. Picking up your car at 9 AM on a weekday in
-            central Delhi causes unnecessary stress — schedule the pickup for off-peak windows
-            where possible.
-          </li>
-        </ul>
+            <div className="mt-16 rounded-3xl bg-[#0F0F1A] text-white px-6 py-9 md:px-10 md:py-11">
+              <p className="text-[#E8540A] text-sm font-bold uppercase tracking-widest mb-3">
+                Winter travel
+              </p>
+              <h2 className="text-2xl md:text-3xl font-black font-syne mb-4">
+                Driving in Delhi This Winter (2026–27)
+              </h2>
+              <p className="text-white/65 leading-8 max-w-4xl">
+                Vehicle restrictions and GRAP measures can change during
+                high-pollution periods. Check the latest Delhi and NCR
+                government notices before travel. Every car in our fleet is a
+                2021 or newer BS6 model. Confirm fog-season route limits and
+                highway restrictions with the relevant authority before an
+                outstation drive.
+              </p>
+            </div>
+          </div>
+        </section>
 
-        <h2>Frequently Asked Questions</h2>
-        <div>
-          <h3>What is the price for self-drive cars Delhi?</h3>
-          <p>
-            VeekayCabs provides self-drive car hire in Delhi starting at ₹92 per hour. Charges
-            depend on the type of vehicle and the duration of the rental — check the latest
-            self-drive car rent Delhi price on our website before finalizing your booking.
-          </p>
-
-          <h3>What is the cheapest self-drive car rental in Delhi?</h3>
-          <p>
-            Simple cars such as Swift, i20, and Baleno are the least expensive choices. The most
-            affordable self-drive car rental in Delhi at VeekayCabs starts from under ₹800/day —
-            these cars are clean, well-maintained, and always available.
-          </p>
-
-          <h3>What documents are needed to rent a car without a driver in Delhi?</h3>
-          <p>
-            To rent a car without a driver in Delhi, you need a valid driving license, a
-            government-issued ID, and a refundable security deposit. No additional paperwork is
-            necessary.
-          </p>
-
-          <h3>How do I book a self-drive car in Delhi online?</h3>
-          <p>
-            Booking a self-drive car in Delhi online is easy at VeekayCabs.com — choose your car,
-            decide on dates and pickup location, upload the necessary documents, and make the
-            payment. The whole process takes less than two minutes.
-          </p>
-
-          <h3>What is the self-drive car rental price per day in Delhi?</h3>
-          <p>
-            The price of self-drive car rental in Delhi per day varies from ₹800 for hatchbacks to
-            ₹4,000+ for SUVs and luxury vehicles. New rates may apply for outstation trips — the
-            pricing page has the latest information.
-          </p>
-
-          <h3>Is hourly self-drive car rental available in Delhi?</h3>
-          <p>
-            Yes. You can hire a self-drive car by the hour in Delhi at VeekayCabs and pay only for
-            the time you take it. Booking for just a few hours is possible, which suits airport
-            drop-offs, pickups, and running errands in the city.
-          </p>
-
-          <h3>Can I get a cheap self-drive car rental in Delhi without compromising on quality?</h3>
-          <p>
-            VeekayCabs provides affordable self-drive car rental in Delhi with well-maintained
-            vehicles, GPS-enabled cars, 24/7 customer service, low prices, and no hidden charges.
-          </p>
-
-          <h3>Is self-drive car rental available at Delhi airport?</h3>
-          <p>
-            Yes, VeekayCabs offers self-drive car rental at Delhi airport. You can pick up the car
-            at terminals T1, T2, and T3 — book online beforehand and your car will be ready the
-            moment you step out of the airport.
-          </p>
-
-          <h3>Are self-drive rental cars available across Delhi NCR?</h3>
-          <p>
-            Yes, self-drive rental cars in Delhi NCR are available across Delhi, Noida, Gurgaon,
-            and Ghaziabad. Doorstep delivery is available in most areas, so you don&apos;t need to
-            travel to a pickup point.
-          </p>
-
-          <h3>What types of self-driven cars are available for rent in Delhi?</h3>
-          <p>
-            A large variety of self-driven cars for rent in Delhi are available at VeekayCabs,
-            including hatchbacks, sedans, automatic cars, SUVs, and luxury vehicles — choose
-            according to your budget, group size, and trip type.
-          </p>
-
-          <h3>Can I find self-driven car rentals in Delhi for outstation trips?</h3>
-          <p>
-            Self-driven car rentals in Delhi for outstation trips are very common. Popular
-            highways include Delhi to Agra, Jaipur, Manali, Rishikesh, and Nainital — mention your
-            plan when you book your car.
-          </p>
-
-          <h3>How does car rental in Delhi on a self-drive basis work?</h3>
-          <p>
-            Car rental in Delhi self-drive means the car comes without a driver. You pick it up at
-            the rental office (or have it delivered), drive it as you please, and return it at the
-            end of the rental period.
-          </p>
-
-          <h3>Is there a self-drive SUV rental option in Delhi?</h3>
-          <p>
-            Yes, self-drive SUV rental in Delhi is available at VeekayCabs, including the popular
-            and highly rated Scorpio N, Creta, Brezza, and Fortuner — well suited for family
-            trips, hill stations, and long highway drives.
-          </p>
-
-          <h3>Is it possible to rent automatic self-drive cars in Delhi?</h3>
-          <p>
-            Absolutely — self-drive automatic car rental in Delhi is available for a more
-            comfortable driving experience, especially in heavy traffic. Hatchback, sedan, and SUV
-            categories all have automatic versions.
-          </p>
-
-          <h3>Can I hire a self-drive hatchback in Delhi?</h3>
-          <p>
-            Self-drive hatchback on rent in Delhi remains the most popular and cheapest option —
-            Swift, i20, Baleno, and Glanza are great choices for city commutes, short trips, and
-            day-to-day use.
-          </p>
-
-          <h3>Can we get luxury self-drive car hire in Delhi?</h3>
-          <p>
-            Yes — luxury self-drive car hire in Delhi is available with VeekayCabs for weddings,
-            corporate gatherings, and more. Enjoy a luxury vehicle with the freedom of driving it
-            yourself.
-          </p>
-
-          <h3>How much is self-drive car rental without a driver in Delhi?</h3>
-          <p>
-            Self-drive car rental in Delhi without a driver starts at ₹92/hour or ₹800/day. Since
-            there&apos;s no chauffeur, you save on driver costs, making it much cheaper than
-            traditional cab hire.
-          </p>
-
-          <h3>Are self-driven rental cars available in Delhi NCR for monthly use?</h3>
-          <p>
-            Self-driven rental cars in Delhi are also offered on weekly and monthly plans, which
-            are much more affordable than daily rates — ideal for professionals, long stayers, and
-            regular commuters across NCR.
-          </p>
-
-          <h3>How do I get a self-driven car in Delhi delivered to my location?</h3>
-          <p>
-            For a self-driven car in Delhi with doorstep delivery, just choose the doorstep
-            delivery option while booking on VeekayCabs.com. It&apos;s available in Delhi, Noida,
-            Gurgaon, and Ghaziabad.
-          </p>
-        </div>
-      </div>
+        <section className="border-y border-[#E4E5EF] bg-white py-20 md:py-24">
+          <div className="max-w-5xl mx-auto px-6 lg:px-12">
+            <div className="text-center mb-12">
+              <div className="section-chip w-fit mx-auto mb-5">
+                <HelpCircle size={14} aria-hidden="true" /> Quick Answers
+              </div>
+              <h2 className="text-3xl md:text-[44px] leading-[1.12] font-black font-syne text-[#0F0F1A]">
+                Frequently Asked Questions About Self Drive Car Rental in Delhi
+              </h2>
+            </div>
+            <div className="border-t border-[#E4E5EF]">
+              {[
+                [
+                  "What is the price of a self drive car on rent in Delhi?",
+                  "Rates start at ₹92 per hour for a Maruti Baleno or Swift, about ₹2,208 for 24 hours. SUVs start at ₹134 per hour, 7 seaters at ₹167, and the Toyota Fortuner at ₹459. Fuel is extra.",
+                ],
+                [
+                  "Which is the cheapest self drive car rental in Delhi?",
+                  "The Maruti Baleno or Swift at ₹92 per hour. For lower running costs, the Toyota Glanza CNG is ₹96 per hour.",
+                ],
+                [
+                  "How many kilometres are included?",
+                  "250 km for every 24 hours you book. Extra km is charged per km at the rate shown at booking.",
+                ],
+                [
+                  "What documents do I need to rent a self drive car in Delhi?",
+                  "A valid Indian driving licence at least one year old, an Aadhaar card and a PAN card. You must be 21 or older.",
+                ],
+                [
+                  "Is fuel included in the self drive car rental Delhi price?",
+                  "No. You get a full tank and return the car with a full tank.",
+                ],
+                [
+                  "How much is the security deposit?",
+                  "From ₹5,000 for hatchbacks and compact SUVs, ₹10,000 for most 7 seaters and the Thar, and more for premium cars. It is fully refundable after the car is checked.",
+                ],
+                [
+                  "Can I book a self drive car for a few hours?",
+                  "Cars are priced by the hour, but online bookings start from 24 hours.",
+                ],
+                [
+                  "Do you offer self drive car rental at Delhi airport?",
+                  "Yes. Book ahead with your flight time, and we arrange a handover near Terminal 1 or Terminal 3, or delivery to your Aerocity hotel.",
+                ],
+                [
+                  "Do you deliver self drive cars across Delhi NCR?",
+                  "Yes. We deliver across Delhi, Noida, Gurugram, Ghaziabad, Greater Noida and Faridabad. Delivery is usually ₹1,000 to ₹2,000, shown at booking.",
+                ],
+                [
+                  "Do you have automatic and luxury self drive cars in Delhi?",
+                  "Yes. Automatics start at ₹109 per hour, and luxury options include the Toyota Fortuner, Fortuner Legender, Camry and Land Rover Defender.",
+                ],
+                [
+                  "Can I take a self drive car outside Delhi?",
+                  "Yes. Trips to Rajasthan, Uttar Pradesh, Uttarakhand, Himachal, Punjab and other states are allowed. Tell us your destination when booking.",
+                ],
+                [
+                  "Are your cars allowed in Delhi during GRAP and the non-BS6 ban?",
+                  "Yes. Every car in our fleet is a 2021 or newer BS6 model.",
+                ],
+              ].map(([q, a]) => (
+                <details key={q} className="group border-b border-[#E4E5EF]">
+                  <summary className="cursor-pointer list-none flex items-center justify-between gap-6 py-5 text-[15px] font-bold leading-6 text-[#0F0F1A] transition-colors hover:text-[#C94508] md:text-base">
+                    <span>{q}</span>
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E4E5EF] text-[#C94508] transition-transform group-open:rotate-45">
+                      +
+                    </span>
+                  </summary>
+                  <p className="max-w-4xl pb-5 pr-12 text-[15px] leading-[1.7] text-[#4A4A6A] md:text-base">
+                    {a}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      </main>
 
       <Footer />
     </div>

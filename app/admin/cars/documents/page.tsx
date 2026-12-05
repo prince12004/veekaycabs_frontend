@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import {
   FileText, CheckCircle2, XCircle, ChevronDown, Car, Send, X, Loader2, Search,
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CarDocumentsLive, CAR_DOC_TYPES, type CarDocType, type CarDocs } from "@/components/admin/CarDocumentsManager";
@@ -317,7 +318,10 @@ export default function CarDocumentsPage() {
                     {!hasRealMobile && (
                       <div className="mt-2">
                         <p className="text-[10px] text-[#F59E0B] mb-1.5">
-                          ⚠ Google login — enter customer WhatsApp number
+                          <span className="flex items-center gap-1">
+                            <AlertTriangle size={12} aria-hidden="true" />
+                            Google login — enter customer WhatsApp number
+                          </span>
                         </p>
                         <div className="flex gap-1.5 items-center">
                           <span className="text-[11px] font-semibold text-[#4A4A6A]">+91</span>

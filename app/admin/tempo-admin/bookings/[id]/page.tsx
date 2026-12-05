@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import Link from "next/link";
-import { ArrowLeft, MapPin, Users, Calendar, IndianRupee, Phone, Car } from "lucide-react";
+import { ArrowLeft, MapPin, Users, Calendar, IndianRupee, Phone, Car, CheckCircle } from "lucide-react";
 import BookingLossesCard from "@/components/admin/BookingLossesCard";
 import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
 import TempoClosingBillCard, { TempoClosingBill } from "@/components/admin/TempoClosingBillCard";
@@ -282,7 +282,10 @@ export default function BookingDetailPage() {
           )}
           {booking.carReceived && (
             <div className="bg-[#D1FAE5] rounded-2xl p-4 text-center">
-              <p className="text-[#10B981] font-bold text-sm">✓ Car Received</p>
+              <p className="inline-flex items-center justify-center gap-1 text-[#10B981] font-bold text-sm">
+                <CheckCircle size={16} />
+                Car Received
+              </p>
             </div>
           )}
 

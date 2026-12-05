@@ -6,8 +6,9 @@ export function organizationSchema() {
     "@context": "https://schema.org",
     "@type": ["LocalBusiness", "AutoRental"],
     "@id": `${SITE_URL}/#business`,
-    name: "VeekayCabs - Self Drive Car Rental Delhi",
-    alternateName: "Veekay Cabs",
+    name: "Veekay Cabs",
+    alternateName: "VeekayCabs",
+    legalName: "Veekay Cranes & Cabs Private Limited",
     description:
       "VeekayCabs provides self drive car rental services in Delhi NCR. Hatchbacks, SUVs and luxury cars available. No driver required. Book online 24/7.",
     url: SITE_URL,
@@ -45,20 +46,13 @@ export function organizationSchema() {
           "Saturday",
           "Sunday",
         ],
-        opens: "00:00",
-        closes: "23:59",
+        opens: "08:00",
+        closes: "22:00",
       },
     ],
-    priceRange: "₹92 - ₹563 per hour",
+    priceRange: "₹92 - ₹625 per hour",
     currenciesAccepted: "INR",
     paymentAccepted: "Cash, Credit Card, Debit Card, UPI, Net Banking",
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "4.5",
-      reviewCount: "18000",
-      bestRating: "5",
-      worstRating: "1",
-    },
     areaServed: [
       { "@type": "City", name: "Delhi" },
       { "@type": "City", name: "Noida" },
@@ -74,7 +68,7 @@ export function organizationSchema() {
       "https://www.linkedin.com/company/veekaycabs/",
       "https://in.pinterest.com/veekay_cabs/",
     ],
-    foundingDate: "2004",
+    foundingDate: "2003",
     slogan: "Self Drive Car Rental in Delhi NCR — Drive on Your Terms",
   };
 }
@@ -169,7 +163,10 @@ export function articleSchema(opts: {
     description: opts.description,
     ...(opts.image ? { image: opts.image } : {}),
     ...(opts.datePublished ? { datePublished: opts.datePublished } : {}),
-    author: { "@type": "Organization", name: opts.author || "Veekay Cabs Team" },
+    author: {
+      "@type": "Organization",
+      name: opts.author || "Veekay Cabs Team",
+    },
     publisher: { "@type": "Organization", "@id": `${SITE_URL}/#business` },
     mainEntityOfPage: `${SITE_URL}${opts.url}`,
   };

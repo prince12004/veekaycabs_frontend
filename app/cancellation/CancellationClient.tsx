@@ -1,13 +1,13 @@
 "use client";
 import PageLayout from "@/components/layout/PageLayout";
-import { RefreshCw, CheckCircle, AlertCircle, Info } from "lucide-react";
+import { RefreshCw, CheckCircle, AlertCircle, Info, XCircle } from "lucide-react";
 
 const refundTiers = [
-  { time: "24+ hours before pickup", refund: "100%", color: "#10B981", bg: "#D1FAE5", icon: "✅" },
-  { time: "12–24 hours before pickup", refund: "75%", color: "#F59E0B", bg: "#FEF3C7", icon: "⚠️" },
-  { time: "6–12 hours before pickup", refund: "50%", color: "#F59E0B", bg: "#FEF3C7", icon: "⚠️" },
-  { time: "Less than 6 hours before pickup", refund: "No Refund", color: "#EF4444", bg: "#FEE2E2", icon: "❌" },
-  { time: "No-show (didn't arrive)", refund: "No Refund", color: "#EF4444", bg: "#FEE2E2", icon: "❌" },
+  { time: "24+ hours before pickup", refund: "100%", color: "#10B981", bg: "#D1FAE5", icon: CheckCircle },
+  { time: "12–24 hours before pickup", refund: "75%", color: "#F59E0B", bg: "#FEF3C7", icon: AlertCircle },
+  { time: "6–12 hours before pickup", refund: "50%", color: "#F59E0B", bg: "#FEF3C7", icon: AlertCircle },
+  { time: "Less than 6 hours before pickup", refund: "No Refund", color: "#EF4444", bg: "#FEE2E2", icon: XCircle },
+  { time: "No-show (didn't arrive)", refund: "No Refund", color: "#EF4444", bg: "#FEE2E2", icon: XCircle },
 ];
 
 export default function CancellationClient() {
@@ -48,7 +48,7 @@ export default function CancellationClient() {
                       <span className="font-bold text-xl" style={{ color: tier.color }}>{tier.refund}</span>
                     </td>
                     <td className="px-8 py-5">
-                      <span className="text-xl">{tier.icon}</span>
+                      <tier.icon size={20} style={{ color: tier.color }} aria-hidden="true" />
                     </td>
                   </tr>
                 ))}

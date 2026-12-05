@@ -31,7 +31,7 @@ async function fetchJson<T>(path: string): Promise<T[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [blogs, carSeoPages, tempoSeoPages, tempos] = await Promise.all([
     fetchJson<{ slug: string; publishedAt?: string }>("/api/blogs?limit=1000"),
-    fetchJson<{ pageSlug: string }>("/api/public/car-seo-pages"),
+    fetchJson<{ pageSlug: string; robots?: string }>("/api/public/car-seo-pages"),
     fetchJson<{ pageSlug: string }>("/api/public/tempo-seo-pages"),
     fetchJson<{ slug: string }>("/api/tempo/available"),
   ]);
@@ -50,12 +50,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const carSeoEntries: MetadataRoute.Sitemap = carSeoPages.map((p) => ({
-    url: `${SITE_URL}/car/${p.pageSlug}`,
-    lastModified: new Date(),
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
+  const carSeoEntries: MetadataRoute.Sitemap = carSeoPages
+    .filter((p) => p.pageSlug && !String(p.robots || "").toLowerCase().includes("noindex"))
+    .map((p) => ({
+      url: `${SITE_URL}/car/${p.pageSlug}`,
+      lastModified: new Date(),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    }));
 
   const tempoSlugEntries: MetadataRoute.Sitemap = [
     ...tempoSeoPages.map((p) => p.pageSlug),

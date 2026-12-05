@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
-import { Plus, Search, Edit, Trash2, Eye, EyeOff, Users, IndianRupee, MapPin } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Eye, EyeOff, Users, IndianRupee, MapPin, Bus } from "lucide-react";
 import { canDelete } from "@/lib/adminPermissions";
 
 interface Tempo {
@@ -93,7 +93,9 @@ export default function TempoListPage() {
           { label: "Featured", value: tempos.filter(t => t.showOnTop).length, color: "#F59E0B", bg: "#FEF3C7" },
         ].map(({ label, value, color, bg }) => (
           <div key={label} className="bg-white rounded-2xl border border-[#E4E5EF] p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-xl shrink-0" style={{ backgroundColor: bg }}>🚐</div>
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: bg }}>
+              <Bus size={20} className="text-[#7C3AED]" aria-hidden="true" />
+            </div>
             <div>
               <p className="text-2xl font-black text-[#0F0F1A] font-syne leading-none" style={{ color }}>{value}</p>
               <p className="text-[#9090A8] text-[10px] font-semibold uppercase tracking-wider mt-0.5">{label}</p>
@@ -119,7 +121,7 @@ export default function TempoListPage() {
           <div className="p-12 text-center text-[#9090A8]">Loading...</div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="text-4xl mb-3">🚐</div>
+            <Bus size={40} className="mx-auto mb-3 text-[#7C3AED]" aria-hidden="true" />
             <p className="text-[#9090A8]">{search ? "No tempos match your search" : "No tempos added yet"}</p>
             <Link href="/admin/tempo-admin" className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#7C3AED] text-white rounded-xl text-sm font-semibold">
               <Plus size={14} /> Add First Tempo
@@ -144,7 +146,9 @@ export default function TempoListPage() {
                         {tempo.images?.[0] ? (
                           <img src={tempo.images[0]} alt={tempo.name} className="w-12 h-9 object-cover rounded-lg border border-[#E4E5EF]" />
                         ) : (
-                          <div className="w-12 h-9 rounded-lg bg-[#F5F3FF] flex items-center justify-center text-lg">🚐</div>
+                          <div className="w-12 h-9 rounded-lg bg-[#F5F3FF] flex items-center justify-center">
+                            <Bus size={18} className="text-[#7C3AED]" aria-hidden="true" />
+                          </div>
                         )}
                         <div>
                           <p className="font-bold text-[#0F0F1A] text-sm">{tempo.name}</p>

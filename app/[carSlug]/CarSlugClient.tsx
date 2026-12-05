@@ -19,6 +19,9 @@ import {
   X,
   AlertCircle,
   Loader2,
+  Info,
+  Route,
+  Zap,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { cn, getDefaultBookingWindow, getSlotHours, getDurationLabel } from "@/lib/utils";
@@ -302,7 +305,11 @@ export default function CarSlugClient() {
           }
         },
         modal: {
-          ondismiss: () => { toast("Payment cancelled. Your booking is on hold.", { icon: "ℹ️" }); },
+          ondismiss: () => {
+            toast("Payment cancelled. Your booking is on hold.", {
+              icon: <Info size={16} aria-hidden="true" />,
+            });
+          },
         },
       });
       rzp.open();
@@ -656,7 +663,9 @@ export default function CarSlugClient() {
                     {couponApplied ? (
                       <button onClick={removeCoupon}
                         className="px-4 py-2 rounded-xl text-sm font-semibold bg-[#D1FAE5] text-[#065F46] whitespace-nowrap">
-                        Applied ✓
+                        <span className="inline-flex items-center gap-1">
+                          Applied <CheckCircle size={14} />
+                        </span>
                       </button>
                     ) : (
                       <button onClick={applyCoupon} disabled={!coupon}
@@ -737,7 +746,7 @@ export default function CarSlugClient() {
               {/* Included km */}
               <div className="bg-[#FFF3ED] border border-[#E8540A]/20 rounded-xl p-4 flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-[#E8540A]/10 flex items-center justify-center shrink-0">
-                  <span className="text-2xl">🛣️</span>
+                  <Route size={24} className="text-[#E8540A]" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#9090A8] uppercase tracking-wider">Included in 1 Day</p>
@@ -751,7 +760,7 @@ export default function CarSlugClient() {
               {/* Extra km charge */}
               <div className="bg-[#F8F9FC] border border-[#E4E5EF] rounded-xl p-4 flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-[#0F0F1A]/5 flex items-center justify-center shrink-0">
-                  <span className="text-2xl">⚡</span>
+                  <Zap size={24} className="text-[#0F0F1A]" aria-hidden="true" />
                 </div>
                 <div>
                   <p className="text-xs font-semibold text-[#9090A8] uppercase tracking-wider">Extra KM Charge</p>

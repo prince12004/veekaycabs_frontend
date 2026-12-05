@@ -49,7 +49,9 @@ export default function BlogsListClient() {
       <section className="relative bg-gradient-to-br from-[#0F0F1A] to-[#1C1C2E] pt-32 pb-20 text-center overflow-hidden">
         <div className="absolute top-1/3 right-1/4 w-80 h-80 bg-[#E8540A] rounded-full opacity-[0.06] blur-[100px] pointer-events-none" />
         <div className="relative max-w-7xl mx-auto px-4">
-          <div className="section-chip mx-auto w-fit mb-4">📝 Our Blog</div>
+          <div className="section-chip mx-auto w-fit mb-4">
+            <BookOpen size={14} aria-hidden="true" /> Our Blog
+          </div>
           <h1 className="font-black font-syne text-5xl lg:text-6xl text-white mb-4 leading-tight">
             Our Stories & Guides
           </h1>

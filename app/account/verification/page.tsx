@@ -3,7 +3,16 @@
 import { motion } from "framer-motion";
 import Link from "next/link";
 import PageLayout from "@/components/layout/PageLayout";
-import { CheckCircle, Clock, XCircle, AlertCircle, ArrowRight } from "lucide-react";
+import {
+  CheckCircle,
+  Clock,
+  XCircle,
+  AlertCircle,
+  ArrowRight,
+  FileText,
+  CreditCard,
+  Car,
+} from "lucide-react";
 
 const steps = [
   {
@@ -11,21 +20,21 @@ const steps = [
     label: "Aadhaar Card",
     desc: "Front and back photo + Aadhaar number",
     status: "verified",
-    icon: "🪪",
+    icon: FileText,
   },
   {
     id: "pan",
     label: "PAN Card",
     desc: "PAN card photo + PAN number",
     status: "verified",
-    icon: "💳",
+    icon: CreditCard,
   },
   {
     id: "dl",
     label: "Driving Licence",
     desc: "Front and back photo + DL number + validity",
     status: "pending",
-    icon: "🚗",
+    icon: Car,
   },
 ];
 
@@ -39,6 +48,7 @@ const statusConfig = {
 export default function VerificationPage() {
   const allVerified = steps.every(s => s.status === "verified");
   const hasPending = steps.some(s => s.status === "pending");
+  const OverallStatusIcon = allVerified ? CheckCircle : hasPending ? Clock : AlertCircle;
 
   return (
     <PageLayout>
@@ -63,7 +73,7 @@ export default function VerificationPage() {
           >
             <div className="flex items-center gap-4">
               <div className={`w-14 h-14 rounded-full flex items-center justify-center ${allVerified ? "bg-[#10B981]" : hasPending ? "bg-[#F59E0B]" : "bg-[#E8540A]"}`}>
-                <span className="text-white text-2xl">{allVerified ? "✓" : hasPending ? "⏳" : "!"}</span>
+                <OverallStatusIcon size={24} className="text-white" aria-hidden="true" />
               </div>
               <div>
                 <h2 className={`font-bold text-lg ${allVerified ? "text-[#065F46]" : hasPending ? "text-[#92400E]" : "text-[#E8540A]"}`}>
@@ -102,6 +112,7 @@ export default function VerificationPage() {
               {steps.map((step, i) => {
                 const sc = statusConfig[step.status as keyof typeof statusConfig];
                 const StatusIcon = sc.icon;
+                const StepIcon = step.icon;
                 return (
                   <motion.div
                     key={step.id}
@@ -110,7 +121,7 @@ export default function VerificationPage() {
                     transition={{ delay: i * 0.1 }}
                     className="flex items-center gap-4 p-4 rounded-xl border border-[#E4E5EF] hover:border-[#E8540A]/30 transition-colors"
                   >
-                    <span className="text-2xl">{step.icon}</span>
+                    <StepIcon size={24} className="text-[#4A4A6A]" aria-hidden="true" />
                     <div className="flex-1">
                       <p className="font-semibold text-[#0F0F1A]">{step.label}</p>
                       <p className="text-[#9090A8] text-sm">{step.desc}</p>
@@ -139,7 +150,9 @@ export default function VerificationPage() {
 
           {/* Requirements */}
           <div className="mt-8 bg-[#DBEAFE] border border-blue-200 rounded-2xl p-6">
-            <h4 className="font-bold text-[#1E40AF] mb-3">📋 Requirements for KYC</h4>
+            <h4 className="font-bold text-[#1E40AF] mb-3 flex items-center gap-2">
+              <FileText size={16} aria-hidden="true" /> Requirements for KYC
+            </h4>
             <ul className="space-y-2 text-[#1E40AF] text-sm">
               <li>• Age must be 21 years or above</li>
               <li>• Driving Licence must be at least 1 year old from issue date</li>

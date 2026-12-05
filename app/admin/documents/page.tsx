@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Search, CheckCircle, X, Eye, ChevronDown, Shield, ExternalLink, Loader2, AlertTriangle, Phone, RefreshCw } from "lucide-react";
+import { Search, CheckCircle, X, Eye, ChevronDown, Shield, ExternalLink, Loader2, AlertTriangle, Phone, RefreshCw, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { adminDocumentsApi } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -34,10 +34,12 @@ const docLabel = (doc: DocType) =>
 
 // ─── Image / PDF preview helper ───────────────────────────────────────────────
 function DocImage({ url, alt }: { url?: string; alt: string }) {
+  const [imageFailed, setImageFailed] = useState(false);
+
   if (!url) {
     return (
       <div className="bg-[#F8F9FC] rounded-xl border border-[#E4E5EF] h-40 flex flex-col items-center justify-center text-[#9090A8]">
-        <span className="text-3xl mb-1">📄</span>
+        <FileText size={32} className="mb-1" aria-hidden="true" />
         <p className="text-xs">Not uploaded</p>
       </div>
     );
@@ -50,7 +52,7 @@ function DocImage({ url, alt }: { url?: string; alt: string }) {
     return (
       <a href={url} target="_blank" rel="noreferrer"
         className="flex flex-col items-center justify-center h-40 bg-[#F8F9FC] rounded-xl border border-[#E4E5EF] hover:border-[#E8540A] hover:bg-[#FFF3ED] transition-all gap-2 group">
-        <span className="text-4xl">📄</span>
+        <FileText size={40} className="text-[#9090A8]" aria-hidden="true" />
         <p className="text-xs font-semibold text-[#4A4A6A] group-hover:text-[#E8540A]">{alt}</p>
         <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#E8540A]/10 text-[#E8540A] font-bold flex items-center gap-1">
           <Eye size={10} /> View PDF
@@ -62,20 +64,24 @@ function DocImage({ url, alt }: { url?: string; alt: string }) {
   return (
     <a href={url} target="_blank" rel="noreferrer"
       className="block relative group rounded-xl overflow-hidden border border-[#E4E5EF] hover:border-[#E8540A] transition-colors">
-      <img src={url} alt={alt} className="w-full h-40 object-cover bg-[#F8F9FC]"
-        onError={(e) => {
-          // If image fails to load (e.g., PDF stored as image), show fallback
-          const target = e.target as HTMLImageElement;
-          target.style.display = "none";
-          const parent = target.parentElement;
-          if (parent) {
-            parent.innerHTML = `<div class="w-full h-40 flex flex-col items-center justify-center bg-[#F8F9FC] gap-2"><span style="font-size:2rem">📄</span><span style="font-size:0.7rem;color:#9090A8">Click to view</span></div>`;
-          }
-        }}
-      />
-      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 flex items-center justify-center transition-all">
-        <Eye size={18} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
-      </div>
+      {imageFailed ? (
+        <div className="flex h-40 flex-col items-center justify-center gap-2 bg-[#F8F9FC] text-[#9090A8]">
+          <FileText size={32} aria-hidden="true" />
+          <span className="text-xs">Click to view</span>
+        </div>
+      ) : (
+        <>
+          <img
+            src={url}
+            alt={alt}
+            className="w-full h-40 object-cover bg-[#F8F9FC]"
+            onError={() => setImageFailed(true)}
+          />
+          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 flex items-center justify-center transition-all">
+            <Eye size={18} className="text-white opacity-0 group-hover:opacity-100 transition-opacity" />
+          </div>
+        </>
+      )}
     </a>
   );
 }

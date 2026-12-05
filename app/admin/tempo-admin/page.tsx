@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
-import { MapPin, Fuel, Users, IndianRupee, Upload, CheckSquare, X, ImagePlus } from "lucide-react";
+import { MapPin, Fuel, Users, IndianRupee, Upload, CheckSquare, X, ImagePlus, Bus } from "lucide-react";
 import { LocationInput } from "@/components/ui/LocationAutocomplete";
 
 const SEAT_OPTIONS = [9, 12, 13, 14, 16, 17, 20, 26];
@@ -96,7 +96,7 @@ export default function AddTempoPage() {
         <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 space-y-6">
           <div className="flex items-center gap-2 pb-3 border-b border-[#E4E5EF]">
             <div className="w-8 h-8 rounded-lg bg-[#7C3AED]/10 flex items-center justify-center">
-              <span className="text-[#7C3AED] text-sm">🚐</span>
+              <Bus size={16} className="text-[#7C3AED]" aria-hidden="true" />
             </div>
             <h2 className="font-bold text-[#0F0F1A]">MANAGE TEMPO TRAVELLER</h2>
           </div>

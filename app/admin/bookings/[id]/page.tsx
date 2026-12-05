@@ -1204,7 +1204,7 @@ export default function BookingDetailPage() {
                               </a>
                               <button onClick={() => deleteMedia(mediaId, url)}
                                 className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700 z-10">
-                                <span className="text-[10px] font-bold">✕</span>
+                                <XIcon size={12} />
                               </button>
                             </div>
                           ))}
@@ -1247,8 +1247,13 @@ export default function BookingDetailPage() {
                         : `${returnSaved.reduce((a, m) => a + m.urls.length, 0)} return file(s) — Pickup media not uploaded yet`}
                   </p>
                   {damageReport && (
-                    <p className={cn("text-xs font-bold mt-1.5", damageReport.newDamageDetected ? "text-[#FCA5A5]" : "text-[#6EE7B7]")}>
-                      {damageReport.newDamageDetected ? "⚠ AI: New damage detected" : "✓ AI: No new damage"} · {new Date(damageReport.analyzedAt).toLocaleString("en-IN")}
+                    <p className={cn("mt-1.5 flex items-center gap-1 text-xs font-bold", damageReport.newDamageDetected ? "text-[#FCA5A5]" : "text-[#6EE7B7]")}>
+                      {damageReport.newDamageDetected ? (
+                        <><AlertTriangle size={14} aria-hidden="true" /> AI: New damage detected</>
+                      ) : (
+                        <><CheckCircle size={14} aria-hidden="true" /> AI: No new damage</>
+                      )}
+                      · {new Date(damageReport.analyzedAt).toLocaleString("en-IN")}
                     </p>
                   )}
                 </div>
@@ -1386,7 +1391,7 @@ export default function BookingDetailPage() {
                               </a>
                               <button onClick={() => deleteMedia(mediaId, url)}
                                 className="absolute top-1 right-1 w-5 h-5 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-700 z-10">
-                                <span className="text-[10px] font-bold">✕</span>
+                                <XIcon size={12} />
                               </button>
                             </div>
                           ))}
@@ -1672,8 +1677,9 @@ export default function BookingDetailPage() {
 
                 {rawBooking.odometerStart == null && (
                   <div className="bg-[#FEF3C7] border border-[#F59E0B]/40 rounded-xl p-3">
-                    <p className="text-xs font-semibold text-[#92400E] mb-2">
-                      ⚠ Pickup odometer was never recorded for this booking. Enter it below to proceed.
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[#92400E]">
+                      <AlertTriangle size={14} aria-hidden="true" />
+                      Pickup odometer was never recorded for this booking. Enter it below to proceed.
                     </p>
                     <label className="block text-xs font-semibold text-[#4A4A6A] mb-1.5">Starting Meter (km)</label>
                     <input type="number" min="0" value={closingForm.startingMeter}

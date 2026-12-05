@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { FileText, RefreshCw, AlertTriangle, X, Printer, Phone, Loader2, Camera, ZoomIn } from "lucide-react";
+import { FileText, RefreshCw, AlertTriangle, X, Printer, Phone, Loader2, Camera, ZoomIn, Car } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { cn } from "@/lib/utils";
 import { bookingsAPI } from "@/lib/api";
@@ -242,7 +242,7 @@ export default function BookingHistoryPage() {
             <div className="space-y-4">
               {filtered.length === 0 ? (
                 <div className="bg-white rounded-2xl border border-[#E4E5EF] p-12 text-center">
-                  <div className="text-5xl mb-3">📋</div>
+                  <FileText size={40} className="mx-auto mb-3 text-[#9090A8]" aria-hidden="true" />
                   <p className="font-semibold text-[#0F0F1A] mb-1">No {activeTab} Bookings</p>
                   <p className="text-[#9090A8] text-sm">
                     {activeTab === "Upcoming" ? "Book a car to see your upcoming trips here." : `Your ${activeTab.toLowerCase()} bookings will appear here.`}
@@ -264,7 +264,7 @@ export default function BookingHistoryPage() {
                             <div className="w-16 h-16 bg-gradient-to-br from-[#1C1C2E] to-[#242438] rounded-xl flex items-center justify-center shrink-0 overflow-hidden">
                               {booking.carId?.images?.[0]
                                 ? <img src={booking.carId.images[0]} alt={booking.carId.name} className="w-full h-full object-cover" />
-                                : <span className="text-3xl">🚘</span>
+                                : <Car size={28} className="text-white/70" aria-hidden="true" />
                               }
                             </div>
                             <div>
@@ -381,7 +381,7 @@ export default function BookingHistoryPage() {
                 <div className="w-12 h-12 bg-[#1C1C2E] rounded-xl flex items-center justify-center overflow-hidden shrink-0">
                   {billBooking.carId?.images?.[0]
                     ? <img src={billBooking.carId.images[0]} className="w-full h-full object-cover" alt="" />
-                    : <span className="text-xl">🚘</span>
+                    : <Car size={22} className="text-white/70" aria-hidden="true" />
                   }
                 </div>
                 <div>

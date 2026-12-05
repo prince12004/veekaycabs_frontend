@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   MapPin, Users, Star, ArrowRight, Phone, ArrowLeft,
-  Calendar, Clock, SlidersHorizontal, X, ChevronDown, Search,
+  Calendar, Clock, SlidersHorizontal, X, ChevronDown, Search, Bus,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import api from "@/lib/api";
@@ -244,7 +244,9 @@ function TempoListingContent() {
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                           />
                         ) : (
-                          <div className="flex items-center justify-center h-full text-7xl opacity-10">🚐</div>
+                          <div className="flex h-full items-center justify-center">
+                            <Bus size={72} className="text-[#7C3AED] opacity-10" aria-hidden="true" />
+                          </div>
                         )}
                         {tempo.showOnTop && (
                           <div className="absolute top-3 left-3 bg-[#E8540A] text-white text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">

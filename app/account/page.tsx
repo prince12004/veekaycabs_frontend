@@ -13,6 +13,7 @@ import {
   Edit2,
   Save,
   Shield,
+  Smartphone,
 } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import { cn } from "@/lib/utils";
@@ -167,7 +168,7 @@ export default function AccountPage() {
           {isGoogleUser && (
             <div className="mb-5 flex items-center justify-between gap-3 bg-[#FFF3ED] border border-[#E8540A]/30 rounded-2xl px-5 py-4">
               <div className="flex items-center gap-3">
-                <span className="text-xl">📱</span>
+                <Smartphone size={20} className="text-[#E8540A]" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-semibold text-[#0F0F1A]">Add your mobile number</p>
                   <p className="text-xs text-[#9090A8] mt-0.5">Required to receive booking confirmations on WhatsApp</p>
@@ -467,7 +468,7 @@ export default function AccountPage() {
                 <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6">
                   <h2 className="font-black font-syne text-xl text-[#0F0F1A] mb-5">Active Booking</h2>
                   <div className="flex flex-col items-center py-10 text-center">
-                    <div className="text-5xl mb-4">🚗</div>
+                    <Car size={48} className="mb-4 text-[#E8540A]" aria-hidden="true" />
                     <p className="font-semibold text-[#0F0F1A] text-lg mb-1">No Active Booking</p>
                     <p className="text-[#9090A8] text-sm mb-5">You don&apos;t have any ongoing trip right now.</p>
                     <Link href="/book" className="btn-gradient px-6 py-3 rounded-xl text-white font-semibold text-sm inline-flex items-center gap-2">

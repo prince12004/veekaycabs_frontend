@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Plus, List, Calendar, Globe, LogOut, Menu, X,
-  ChevronRight, ExternalLink, Bell, Car
+  ChevronRight, ExternalLink, Bell, Car, Bus
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -58,7 +58,7 @@ export default function TempoAdminLayout({ children }: { children: React.ReactNo
       <div className="px-5 py-5 border-b border-white/[0.06] flex items-center justify-between shrink-0">
         <Link href="/admin/tempo-admin" className="flex items-center gap-3 group" onClick={() => setSidebarOpen(false)}>
           <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#7C3AED] to-[#9D4EDD] flex items-center justify-center shadow-[0_4px_16px_rgba(124,58,237,0.4)]">
-            <span className="text-white text-lg">🚐</span>
+            <Bus size={20} className="text-white" aria-hidden="true" />
           </div>
           <div>
             <p className="text-white font-bold text-sm font-syne leading-none mb-0.5">Tempo Admin</p>

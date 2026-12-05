@@ -1,18 +1,28 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Save, Loader2, FileText, ChevronRight } from "lucide-react";
+import {
+  Save,
+  Loader2,
+  FileText,
+  ChevronRight,
+  Building2,
+  Lock,
+  Wallet,
+  Ban,
+  Check,
+} from "lucide-react";
 import { policyApi } from "@/lib/api";
 import dynamic from "next/dynamic";
 
 const RichTextEditor = dynamic(() => import("@/components/ui/RichTextEditor"), { ssr: false });
 
 const PAGES = [
-  { key: "about",        label: "About Us",            icon: "🏢" },
-  { key: "privacy",      label: "Privacy Policy",       icon: "🔒" },
-  { key: "terms",        label: "Terms & Conditions",   icon: "📋" },
-  { key: "refund",       label: "Refund Policy",        icon: "💰" },
-  { key: "cancellation", label: "Cancellation Policy",  icon: "🚫" },
+  { key: "about",        label: "About Us",            icon: Building2 },
+  { key: "privacy",      label: "Privacy Policy",       icon: Lock },
+  { key: "terms",        label: "Terms & Conditions",   icon: FileText },
+  { key: "refund",       label: "Refund Policy",        icon: Wallet },
+  { key: "cancellation", label: "Cancellation Policy",  icon: Ban },
 ];
 
 const inputCls = "w-full border-[1.5px] border-[#E4E5EF] focus:border-[#E8540A] rounded-xl px-4 py-2.5 text-sm text-[#0F0F1A] bg-white outline-none";
@@ -83,7 +93,7 @@ export default function PolicyPagesAdmin() {
                   : "text-[#4A4A6A] hover:bg-[#F8F9FC]"
               }`}
             >
-              <span className="text-base">{page.icon}</span>
+              <page.icon size={16} aria-hidden="true" />
               <span className="flex-1">{page.label}</span>
               {activeKey === page.key && <ChevronRight size={14} />}
             </button>
@@ -148,7 +158,12 @@ export default function PolicyPagesAdmin() {
                 {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
                 {saving ? "Saving..." : "Save Page"}
               </button>
-              {saved && <span className="text-[#10B981] font-semibold text-sm">✓ Saved successfully!</span>}
+              {saved && (
+                <span className="inline-flex items-center gap-1 text-[#10B981] font-semibold text-sm">
+                  <Check size={14} />
+                  Saved successfully!
+                </span>
+              )}
             </div>
           </div>
         ) : null}

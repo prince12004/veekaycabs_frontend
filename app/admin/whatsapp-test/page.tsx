@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Send, CheckCircle2, XCircle, Loader2, MessageSquare, Phone, Copy, Check } from "lucide-react";
+import { Send, CheckCircle2, XCircle, Loader2, MessageSquare, Phone, Copy, Check, AlertTriangle } from "lucide-react";
 import { adminApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
@@ -280,7 +280,9 @@ export default function WhatsAppTestPage() {
             ))}
           </div>
           <div className="mt-4 bg-[#FEF3C7] rounded-xl p-3">
-            <p className="text-xs text-[#92400E] font-semibold">⚠ Set type to <strong>Ongoing</strong> — not one-time</p>
+            <p className="flex items-center gap-1.5 text-xs text-[#92400E] font-semibold">
+              <AlertTriangle size={14} aria-hidden="true" /> Set type to <strong>Ongoing</strong> — not one-time
+            </p>
             <p className="text-xs text-[#92400E] mt-1">Create one campaign per template ({CAMPAIGN_COUNT} total)</p>
           </div>
 

@@ -4,37 +4,80 @@ import JsonLd from "@/components/seo/JsonLd";
 import { breadcrumbSchema, faqSchema } from "@/lib/schema";
 import HomeClient from "./HomeClient";
 
-export const metadata: Metadata = buildMetadata({
-  title: "Self-Drive Car Rental in Delhi | Book Online | VeekayCabs",
-  description:
-    "Book a self-drive car on rent in Delhi starting Rs 92/hr. Hatchback, SUV & luxury car rentals available all round the clock across Delhi NCR. Just book online in 2 minutes.",
-  keywords:
-    "Self drive car rental, self drive car rental delhi ncr, ",
-  path: "/",
-});
+export const revalidate = 3600;
+
+export const metadata: Metadata = {
+  ...buildMetadata({
+    title: "Self Drive Car on Rent in Delhi from ₹92/hr",
+    description:
+      "Self drive car rental in Delhi from ₹92/hr. 100+ BS6 cars, from hatchbacks and automatics to Thar and Fortuner, with delivery across Delhi NCR and the airport.",
+    keywords:
+      "self drive car rental delhi, self drive car on rent in delhi, car rental delhi self drive",
+    path: "/",
+  }),
+  title: {
+    absolute: "Self Drive Car on Rent in Delhi from ₹92/hr",
+  },
+};
 
 const homeFaqs = [
   {
-    question: "What is the lowest price for self-drive car rental in Delhi?",
+    question: "What is the price of a self drive car on rent in Delhi?",
     answer:
-      "VeekayCabs offers self-drive car rentals in Delhi from as low as ₹92 per hour for compact cars like Maruti Suzuki Baleno. For Mahindra Scorpio N type SUVs, prices start from ₹250/hour, and for luxury SUVs like Toyota Fortuner the rates start from ₹480/hour. Daily and weekly plans are also offered at discounted rates.",
+      "Rates start at ₹92 per hour for a Maruti Baleno or Swift, about ₹2,208 for 24 hours. SUVs start at ₹134 per hour, 7 seaters at ₹167, and the Toyota Fortuner at ₹459. Fuel is extra.",
   },
   {
-    question:
-      "What documents are required to rent a self-drive car on rent in Delhi?",
+    question: "Which is the cheapest self drive car rental in Delhi?",
     answer:
-      "You will need the following to hire a self-drive car in Delhi from VeekayCabs: (1) a valid Indian driving license with a minimum validity of 1 year, (2) Aadhaar card or any other government-issued photo ID, and (3) a refundable security deposit.",
+      "The Maruti Baleno or Swift at ₹92 per hour. For lower running costs, the Toyota Glanza CNG is ₹96 per hour.",
   },
   {
-    question:
-      "Is fuel included in the self-drive car rental price in Delhi?",
+    question: "How many kilometres are included?",
     answer:
-      "At VeekayCabs, the rental price does not include fuel. You take delivery of the vehicle with a certain amount of fuel and must return the car with the same amount, so the rental stays transparent and you only pay for the fuel you consume.",
+      "250 km for every 24 hours you book. Extra km is charged per km at the rate shown at booking.",
   },
   {
-    question: "How do I book a self-drive car in Delhi online?",
+    question: "What documents do I need to rent a self drive car in Delhi?",
     answer:
-      "There are three steps to booking a self-drive car with VeekayCabs: (1) open veekaycabs.com and go to the booking page, (2) set your city (Delhi NCR), pick your car and the date & time of pickup, and (3) make payment either online or offline. You'll get an instant confirmation once the booking is complete.",
+      "A valid Indian driving licence at least one year old, an Aadhaar card and a PAN card. You must be 21 or older.",
+  },
+  {
+    question: "Is fuel included in the self drive car rental Delhi price?",
+    answer:     "No. You get a full tank and return the car with a full tank.",
+  },
+  {
+    question: "How much is the security deposit?",
+    answer:
+      "From ₹5,000 for hatchbacks and compact SUVs, ₹10,000 for most 7 seaters and the Thar, and more for premium cars. It is fully refundable after the car is checked.",
+  },
+  {
+    question: "Can I book a self drive car for a few hours?",
+    answer:
+      "Cars are priced by the hour, but online bookings start from 24 hours.",
+  },
+  {
+    question: "Do you offer self drive car rental at Delhi airport?",
+    answer:
+      "Yes. Book ahead with your flight time, and we arrange a handover near Terminal 1 or Terminal 3, or delivery to your Aerocity hotel.",
+  },
+  {
+    question: "Do you deliver self drive cars across Delhi NCR?",
+    answer:
+      "Yes. We deliver across Delhi, Noida, Gurugram, Ghaziabad, Greater Noida and Faridabad. Delivery is usually ₹1,000 to ₹2,000, shown at booking.",
+  },
+  {
+    question: "Do you have automatic and luxury self drive cars in Delhi?",
+    answer:
+      "Yes. Automatics start at ₹109 per hour, and luxury options include the Toyota Fortuner, Fortuner Legender, Camry and Land Rover Defender.",
+  },
+  {
+    question: "Can I take a self drive car outside Delhi?",
+    answer:
+      "Yes. Trips to Rajasthan, Uttar Pradesh, Uttarakhand, Himachal, Punjab and other states are allowed. Tell us your destination when booking.",
+  },
+  {
+    question: "Are your cars allowed in Delhi during GRAP and the non-BS6 ban?",
+    answer: "Yes. Every car in our fleet is a 2021 or newer BS6 model.",
   },
 ];
 

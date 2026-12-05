@@ -111,8 +111,8 @@ function RecoveryQueue() {
           <p className="text-[#9090A8] text-sm">
             {count} {query || type || age ? "matching" : "open"} item{count === 1 ? "" : "s"} · {rupees(total)} owed by customers · oldest first
             {age && (
-              <button onClick={() => router.replace("/admin/losses/recovery")} className="ml-2 px-2 py-0.5 rounded-lg bg-[#FFF3ED] text-[#E8540A] text-xs font-bold">
-                {age} days ✕
+              <button onClick={() => router.replace("/admin/losses/recovery")} className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF3ED] text-[#E8540A] text-xs font-bold">
+                {age} days <X size={12} />
               </button>
             )}
           </p>

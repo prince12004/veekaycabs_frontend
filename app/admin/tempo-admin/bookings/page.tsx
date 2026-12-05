@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
-import { Search, Eye, Edit, Trash2, IndianRupee, Calendar, Users } from "lucide-react";
+import { Search, Eye, Edit, Trash2, IndianRupee, Calendar, Users, ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { canDelete } from "@/lib/adminPermissions";
 
@@ -125,7 +125,7 @@ export default function TempoBookingsPage() {
           <div className="p-12 text-center text-[#9090A8]">Loading bookings...</div>
         ) : filtered.length === 0 ? (
           <div className="p-12 text-center">
-            <div className="text-4xl mb-3">📋</div>
+            <ClipboardList size={40} className="mx-auto mb-3 text-[#9090A8]" aria-hidden="true" />
             <p className="text-[#9090A8]">No bookings found</p>
           </div>
         ) : (

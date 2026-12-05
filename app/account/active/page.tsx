@@ -68,7 +68,9 @@ export default function ActiveBookingPage() {
               <div className="bg-white rounded-2xl border border-[#E4E5EF] p-6 shadow-[0_2px_20px_rgba(0,0,0,0.06)]">
                 <h3 className="font-bold text-[#0F0F1A] mb-4 font-syne">Your Car</h3>
                 <div className="flex items-center gap-4 mb-5">
-                  <div className="w-24 h-24 bg-[#F8F9FC] rounded-xl flex items-center justify-center text-5xl border border-[#E4E5EF]">🚙</div>
+                  <div className="w-24 h-24 bg-[#F8F9FC] rounded-xl flex items-center justify-center border border-[#E4E5EF]">
+                    <Car size={40} className="text-[#E8540A]" aria-hidden="true" />
+                  </div>
                   <div>
                     <h2 className="text-xl font-black text-[#0F0F1A] font-syne">{b.car.name}</h2>
                     <p className="text-[#9090A8] font-mono text-sm">{b.car.regNo}</p>
@@ -168,7 +170,9 @@ export default function ActiveBookingPage() {
 
           {/* Rules reminder */}
           <div className="bg-[#FFF3ED] border border-[#E8540A]/20 rounded-2xl p-6">
-            <h4 className="font-bold text-[#E8540A] mb-3">⚠️ Important Reminders</h4>
+            <h4 className="font-bold text-[#E8540A] mb-3 flex items-center gap-2">
+              <AlertTriangle size={16} aria-hidden="true" /> Important Reminders
+            </h4>
             <div className="grid sm:grid-cols-2 gap-2 text-sm text-[#4A4A6A]">
               <p>• Maximum speed: 120 km/hr on highways</p>
               <p>• Return with full fuel tank</p>

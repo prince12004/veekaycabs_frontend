@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CheckCircle, AlertCircle, Loader2, RefreshCw } from "lucide-react";
+import { CheckCircle, AlertCircle, Loader2, RefreshCw, FileText, CreditCard, Car } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import DatePicker from "@/components/ui/DatePicker";
 import { documentsAPI } from "@/lib/api";
@@ -215,7 +215,9 @@ export default function DocumentsPage() {
               {currentStep === 0 && (
                 <div className="bg-white rounded-2xl border border-[#E4E5EF] shadow-[0_2px_20px_rgba(0,0,0,0.06)] p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg flex items-center gap-2">📋 Aadhaar Card</h3>
+                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg flex items-center gap-2">
+                      <FileText size={18} aria-hidden="true" /> Aadhaar Card
+                    </h3>
                     <span className={cn("text-xs font-bold px-3 py-1 rounded-full", STATUS_CONFIG[aadhaarStatus].class)}>{STATUS_CONFIG[aadhaarStatus].label}</span>
                   </div>
                   <div>
@@ -270,7 +272,9 @@ export default function DocumentsPage() {
               {currentStep === 1 && (
                 <div className="bg-white rounded-2xl border border-[#E4E5EF] shadow-[0_2px_20px_rgba(0,0,0,0.06)] p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg">🪪 PAN Card</h3>
+                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg flex items-center gap-2">
+                      <CreditCard size={18} aria-hidden="true" /> PAN Card
+                    </h3>
                     <span className={cn("text-xs font-bold px-3 py-1 rounded-full", STATUS_CONFIG[panStatus].class)}>{STATUS_CONFIG[panStatus].label}</span>
                   </div>
                   <div>
@@ -307,7 +311,9 @@ export default function DocumentsPage() {
               {currentStep === 2 && (
                 <div className="bg-white rounded-2xl border border-[#E4E5EF] shadow-[0_2px_20px_rgba(0,0,0,0.06)] p-6">
                   <div className="flex items-center justify-between mb-5">
-                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg">🚗 Driving Licence</h3>
+                    <h3 className="font-bold font-syne text-[#0F0F1A] text-lg flex items-center gap-2">
+                      <Car size={18} aria-hidden="true" /> Driving Licence
+                    </h3>
                     <span className={cn("text-xs font-bold px-3 py-1 rounded-full", STATUS_CONFIG[dlStatus].class)}>{STATUS_CONFIG[dlStatus].label}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-4 mb-5">

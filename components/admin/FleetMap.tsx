@@ -13,22 +13,15 @@ export type MapCar = {
   lng: number | null;
 };
 
-// Teardrop pin with a small car glyph inside, colored by status — reads better
-// at a glance across a satellite yard than a plain dot.
-function carPinIcon(color: string): google.maps.Icon {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="34" height="41" viewBox="0 0 34 41">
-    <path d="M17 0C7.6 0 0 7.6 0 17c0 12.75 17 24 17 24s17-11.25 17-24C34 7.6 26.4 0 17 0z" fill="${color}" stroke="#fff" stroke-width="2"/>
-    <g transform="translate(8.5,10)" fill="#fff">
-      <path d="M1.6 8.6h13.8l-1.7-4.9a1.8 1.8 0 0 0-1.7-1.2H5a1.8 1.8 0 0 0-1.7 1.2L1.6 8.6z"/>
-      <rect x="0.2" y="8.6" width="16.6" height="3.6" rx="1.4"/>
-      <circle cx="4" cy="12.6" r="1.7" fill="${color}" stroke="#fff" stroke-width="1"/>
-      <circle cx="13" cy="12.6" r="1.7" fill="${color}" stroke="#fff" stroke-width="1"/>
-    </g>
-  </svg>`;
+// Use Google's built-in symbol path so the map marker stays a native map icon.
+function carPinIcon(color: string): google.maps.Symbol {
   return {
-    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
-    scaledSize: new google.maps.Size(30, 36),
-    anchor: new google.maps.Point(15, 36),
+    path: google.maps.SymbolPath.CIRCLE,
+    fillColor: color,
+    fillOpacity: 1,
+    strokeColor: "#fff",
+    strokeWeight: 2,
+    scale: 8,
   };
 }
 

@@ -9,7 +9,7 @@ import {
   MapPin, MessageSquare, LogOut, Menu, X,
   Plus, List, Info, Share2, Globe, Bell, Search,
   ChevronRight, Activity, ExternalLink, ShieldCheck, Wrench, ArrowLeftRight, FileText, UsersRound,
-  TrendingDown, ClipboardList, HandCoins, Umbrella,
+  TrendingDown, ClipboardList, HandCoins, Umbrella, Bus,
   type LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -478,7 +478,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 href="/admin/tempo-admin"
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#7C3AED] to-[#9D4EDD] text-white text-xs font-semibold hover:opacity-90 transition-opacity shadow-sm"
               >
-                <span>🚐</span>
+                <Bus size={14} aria-hidden="true" />
                 Tempo Admin
               </Link>
 

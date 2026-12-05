@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Phone, Menu, X, ChevronRight, LogOut } from "lucide-react";
+import { Phone, Menu, X, ChevronRight, LogOut, Bus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const navLinks = [
@@ -112,7 +112,7 @@ export default function Navbar() {
               href="/tempo-traveller"
               className="flex items-center gap-2 px-4 py-2 rounded-xl border border-white/30 text-white text-sm font-medium hover:bg-white/10 hover:border-white/50 transition-all"
             >
-              🚐 Tempo Traveller
+              <Bus size={14} aria-hidden="true" /> Tempo Traveller
             </Link>
             <a
               href="tel:+919999926867"
@@ -217,7 +217,9 @@ export default function Navbar() {
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium text-white/70 hover:text-white hover:bg-white/5 transition-all"
                 >
-                  🚐 Tempo Traveller
+                  <span className="flex items-center gap-2">
+                    <Bus size={16} aria-hidden="true" /> Tempo Traveller
+                  </span>
                   <ChevronRight size={16} />
                 </Link>
               </div>

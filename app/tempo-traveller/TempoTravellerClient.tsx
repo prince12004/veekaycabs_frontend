@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Phone, ChevronDown, ChevronUp, ArrowLeftRight } from "lucide-react";
+import { Search, Phone, ChevronDown, ChevronUp, ArrowLeftRight, MessageCircle, Check } from "lucide-react";
 import PageLayout from "@/components/layout/PageLayout";
 import DateTimePicker, { DateTimePickerHandle } from "@/components/ui/DateTimePicker";
 import { LocationAutocomplete } from "@/components/ui/LocationAutocomplete";
@@ -392,7 +392,7 @@ export default function TempoTravellerClient() {
               {["Comfortable & Well-Maintained Fleet for All Group Sizes", "Professional Drivers with Local Route Expertise", "24/7 Customer Support for Hassle-Free Booking", "Affordable Pricing with No Hidden Charges"].map(t => (
                 <div key={t} className="flex items-start gap-2 mb-3">
                   <div className="w-5 h-5 rounded-full bg-[#E8540A]/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <span className="text-[#E8540A] text-xs">✓</span>
+                    <Check size={14} className="text-[#E8540A] shrink-0" />
                   </div>
                   <p className="text-gray-600 text-sm">{t}</p>
                 </div>
@@ -426,7 +426,7 @@ export default function TempoTravellerClient() {
                     <p className="text-gray-400 text-xs">{r.city}</p>
                   </div>
                   <div className="ml-auto w-8 h-8 rounded-full bg-[#0EA5E9]/10 flex items-center justify-center">
-                    <span className="text-[#0EA5E9] text-xs">💬</span>
+                    <MessageCircle size={14} className="text-[#0EA5E9]" aria-hidden="true" />
                   </div>
                 </div>
               </div>
@@ -478,7 +478,7 @@ export default function TempoTravellerClient() {
                   <h3 className="text-white font-black text-lg mb-2">Trusted By Thousand Clients And Across Delhi Wide Traveller</h3>
                   {["Comfortable & Well-Maintained Fleet for All Group Sizes", "Professional Drivers with Local Route Expertise", "24/7 Customer Support for Hassle-Free Booking", "Affordable Pricing with No Hidden Charges"].map(t => (
                     <div key={t} className="flex items-center gap-2 mt-1">
-                      <span className="text-[#E8540A] text-xs">✓</span>
+                      <Check size={14} className="text-[#E8540A] shrink-0" />
                       <span className="text-white/70 text-xs">{t}</span>
                     </div>
                   ))}

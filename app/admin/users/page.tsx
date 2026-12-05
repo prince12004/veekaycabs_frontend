@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Search, Shield, ShieldOff, Eye, Users, CheckCircle, Clock,
   XCircle, X, Loader2, RefreshCw, Phone, Mail, Calendar,
-  FileText, Car, ChevronLeft, ChevronRight, Pencil, Save, Download, Trash2,
+  FileText, Car, ChevronLeft, ChevronRight, Pencil, Save, Download, Trash2, AlertTriangle,
 } from "lucide-react";
 import { adminUsersApi, lossesApi } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -410,7 +410,9 @@ export default function AdminUsersPage() {
                     className="w-full px-3 py-2.5 border border-[#E4E5EF] rounded-xl text-sm focus:outline-none focus:border-[#E8540A] bg-[#F8F9FC]"
                   />
                   {key === "mobile" && editUser.mobile?.startsWith("google_") && (
-                    <p className="text-[10px] text-[#F59E0B] mt-1">⚠ Google login — no mobile set yet</p>
+                    <p className="flex items-center gap-1 text-[10px] text-[#F59E0B] mt-1">
+                      <AlertTriangle size={12} aria-hidden="true" /> Google login — no mobile set yet
+                    </p>
                   )}
                 </div>
               ))}
