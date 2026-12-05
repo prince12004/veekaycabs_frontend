@@ -669,9 +669,10 @@ export default function HomeClient() {
                 transition={{ delay: 0.35, duration: 0.6 }}
                 className="textmain paragraphs text-white/65 text-base md:text-lg leading-8 mb-8 max-w-xl"
               >
-                101+ verified self-drive cars. Transparent pricing from{" "}
+                100+ self drive cars in Delhi NCR from{" "}
                 <span className="text-[#E8540A] font-semibold">₹92/hr</span>.
-                No driver. No hidden charges. Just you and the open road.
+                Clear hourly pricing, 250 km a day included, and delivery to
+                your door.
               </motion.p>
 
               {/* ── Inline Search Widget ── */}
