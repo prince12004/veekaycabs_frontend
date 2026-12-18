@@ -51,7 +51,7 @@ function RecoveryQueue() {
 
   useEffect(() => {
     lossesApi.reminderConfig()
-      .then(({ data }) => { setRemindersOn(!!data.data?.configured); if (data.data?.scheduleDays?.length) setScheduleDays(data.data.scheduleDays); })
+      .then(({ data }) => { setRemindersOn(!!data.data?.autoEnabled); if (data.data?.scheduleDays?.length) setScheduleDays(data.data.scheduleDays); })
       .catch(() => {});
   }, []);
 
@@ -99,7 +99,7 @@ function RecoveryQueue() {
             )}
           </p>
           <p className="text-xs text-[#9090A8] mt-0.5">
-            {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off until the reminder template is set up."}
+            {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off. Use the WhatsApp icon on a row to send one."}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
