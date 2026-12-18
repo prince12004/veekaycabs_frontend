@@ -14,6 +14,8 @@ import StatusBadge from "@/components/admin/LossStatusBadge";
 
 // Every status that can still carry a net loss (anything not fully recovered).
 const WITH_NET_LOSS = "open,recovering,partially_recovered,written_off";
+// Not a status: every record where some money has come back.
+const ANY_RECOVERY = "any_recovery";
 
 export default function LossRegisterPage() {
   return (
@@ -38,7 +40,7 @@ function LossRegister() {
   const [exporting, setExporting] = useState(false);
   const [search, setSearch] = useState("");
   const [type, setType] = useState(sp.get("type") || "");
-  const [status, setStatus] = useState(sp.get("status") || "");
+  const [status, setStatus] = useState(sp.get("hasRecovery") === "true" ? ANY_RECOVERY : sp.get("status") || "");
   const [from, setFrom] = useState(sp.get("from") || "");
   const [to, setTo] = useState(sp.get("to") || "");
   const [page, setPage] = useState(1);
@@ -50,7 +52,8 @@ function LossRegister() {
     const p: Record<string, string> = {};
     if (search.trim()) p.search = search.trim();
     if (type) p.type = type;
-    if (status) p.status = status;
+    if (status === ANY_RECOVERY) p.hasRecovery = "true";
+    else if (status) p.status = status;
     if (from) p.from = from;
     if (to) p.to = to;
     if (carId) p.carId = carId;
@@ -80,6 +83,13 @@ function LossRegister() {
     const t = setTimeout(() => { setPage(1); load(1); }, 400);
     return () => clearTimeout(t);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the address bar in step with the filters, so a refresh or a shared
+  // link shows what is on screen.
+  useEffect(() => {
+    const query = new URLSearchParams(params()).toString();
+    window.history.replaceState(null, "", `/admin/losses/register${query ? `?${query}` : ""}`);
+  }, [params]);
 
   const exportCsv = async () => {
     setExporting(true);
@@ -126,7 +136,7 @@ function LossRegister() {
         {/* Click a tile to filter the list by the matching statuses (click again to clear). */}
         {[
           { label: "Total Cost", value: totals.cost, color: "#0F0F1A", filter: "" },
-          { label: "Recovered", value: totals.recovered, color: "#065F46", filter: "recovered" },
+          { label: "Recovered", value: totals.recovered, color: "#065F46", filter: ANY_RECOVERY },
           { label: "Net Loss", value: totals.netLoss, color: "#B91C1C", filter: WITH_NET_LOSS },
           { label: "Still to Recover", value: totals.outstanding, color: "#E8540A", filter: "open,recovering" },
         ].map((t) => {
@@ -160,6 +170,7 @@ function LossRegister() {
           <label className="block text-[10px] font-bold text-[#9090A8] uppercase tracking-wider mb-1.5">Status</label>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="w-full px-3 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm bg-white">
             <option value="">All statuses</option>
+            <option value={ANY_RECOVERY}>Any money recovered</option>
             <option value="open,recovering">Not closed</option>
             <option value={WITH_NET_LOSS}>With a net loss</option>
             {(Object.keys(STATUS_META) as LossStatus[]).map((s) => <option key={s} value={s}>{STATUS_META[s].label}</option>)}

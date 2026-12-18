@@ -26,6 +26,9 @@ interface ClosingBillRow {
 const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 
+// Today's date in India (YYYY-MM-DD), whatever the computer's timezone.
+const todayIST = () => new Date(Date.now() + 5.5 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
 function SettlementBadge({ amount, refundPaid }: { amount: number; refundPaid?: boolean }) {
   if (amount === 0) {
     return <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-[#D1FAE5] text-[#065F46]">Fully Settled</span>;
@@ -53,12 +56,19 @@ export default function ClosingBillsPage() {
   const [totals, setTotals] = useState({ due: 0, refund: 0 });
   const [amountFilter, setAmountFilter] = useState<"all" | "due" | "refund">("all");
   const [vehicle, setVehicle] = useState<"car" | "tempo">("car");
+  const [todayCount, setTodayCount] = useState<number | null>(null);
+  const showingToday = dateFrom === todayIST() && dateTo === todayIST();
 
   // Filtering (search/date/settlement tile) all happens server-side now, so
   // "Due"/"Refund Pending" reflect every matching closing bill — not just
   // whatever 20 rows happen to be on the current page.
   const load = useCallback((p = 1) => {
     setLoading(true);
+    // Today's closed bookings, counted apart from the filters on screen.
+    const today = { from: todayIST(), to: todayIST(), limit: 1 };
+    (vehicle === "tempo" ? adminTempoBookingsAPI.getClosingBills(today) : bookingsApi.getClosingBills(today))
+      .then(({ data }) => setTodayCount(data.grandTotal || 0))
+      .catch(() => setTodayCount(null));
     const params: Record<string, string | number> = { page: p, limit: 20 };
     if (search) params.search = search;
     if (dateFrom) params.from = dateFrom;
@@ -104,7 +114,19 @@ export default function ClosingBillsPage() {
       </div>
 
       {/* Summary tiles — click to filter across ALL closing bills server-side (not just this page) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button
+          type="button"
+          onClick={() => { const d = showingToday ? "" : todayIST(); setDateFrom(d); setDateTo(d); setAmountFilter("all"); }}
+          aria-pressed={showingToday}
+          className={cn(
+            "text-left bg-white rounded-2xl border p-4 transition-all",
+            showingToday ? "border-[#065F46] ring-2 ring-[#065F46]/15" : "border-[#E4E5EF] hover:border-[#065F46]/50"
+          )}
+        >
+          <p className="text-2xl font-black text-[#065F46] font-syne leading-none">{todayCount ?? "–"}</p>
+          <p className="text-[#9090A8] text-[10px] font-semibold uppercase tracking-wider mt-1">Today&apos;s Closing Bills</p>
+        </button>
         <button
           type="button"
           onClick={() => setAmountFilter("all")}

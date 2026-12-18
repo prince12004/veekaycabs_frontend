@@ -85,16 +85,22 @@ function AdminBookingsContent() {
   // page itself isn't in this list, so it doesn't re-trigger itself.
   useEffect(() => { setPage(1); }, [debouncedSearch, statusFilter, fromDate, toDate, bookedByFilter]);
 
+  // The filters on screen; the list and the CSV export both use them.
+  const filterParams = useCallback(() => {
+    const params: Record<string, string> = {};
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (statusFilter === "Drop-offs") params.dropOffs = "true";
+    else if (statusFilter !== "All") params.status = statusFilter.toLowerCase();
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
+    if (bookedByFilter) params.bookedBy = bookedByFilter;
+    return params;
+  }, [debouncedSearch, statusFilter, fromDate, toDate, bookedByFilter]);
+
   const fetch = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, string | number> = { page, limit: 15, withCounts: "true" };
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (statusFilter === "Drop-offs") params.dropOffs = "true";
-      else if (statusFilter !== "All") params.status = statusFilter.toLowerCase();
-      if (fromDate) params.from = fromDate;
-      if (toDate) params.to = toDate;
-      if (bookedByFilter) params.bookedBy = bookedByFilter;
+      const params: Record<string, string | number> = { page, limit: 15, withCounts: "true", ...filterParams() };
 
       const { data } = await bookingsApi.getAll(params);
       setBookings(data.data || []);
@@ -106,7 +112,7 @@ function AdminBookingsContent() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearch, statusFilter, fromDate, toDate, bookedByFilter, page]);
+  }, [filterParams, page]);
 
   useEffect(() => { fetch(); }, [fetch]);
 
@@ -127,13 +133,24 @@ function AdminBookingsContent() {
     }
   };
 
+  const [exporting, setExporting] = useState(false);
+  const filtered = Object.keys(filterParams()).length > 0;
+
   const handleExport = async () => {
+    setExporting(true);
     try {
-      const res = await bookingsApi.exportCsv();
+      const res = await bookingsApi.exportCsv(filterParams());
       const url = URL.createObjectURL(new Blob([res.data]));
       const a = document.createElement("a");
-      a.href = url; a.download = "bookings.csv"; a.click();
-    } catch {}
+      const who = bookedByFilter && bookedByFilter !== UNASSIGNED_BOOKED_BY ? `-${bookedByFilter.trim().replace(/\s+/g, "-").toLowerCase()}` : bookedByFilter ? "-not-assigned" : "";
+      a.href = url; a.download = `bookings${who}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+      URL.revokeObjectURL(url);
+      toast.success(filtered ? `Exported ${total} filtered booking${total === 1 ? "" : "s"}` : "Exported all bookings");
+    } catch {
+      toast.error("Export failed");
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -145,9 +162,11 @@ function AdminBookingsContent() {
         </div>
         <button
           onClick={handleExport}
-          className="flex items-center gap-2 border-[1.5px] border-[#E8540A] text-[#E8540A] px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#FFF3ED] transition-colors"
+          disabled={exporting || total === 0}
+          title={filtered ? "Exports the bookings matching the filters below" : "Exports every booking"}
+          className="flex items-center gap-2 border-[1.5px] border-[#E8540A] text-[#E8540A] px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-[#FFF3ED] transition-colors disabled:opacity-50"
         >
-          <Download size={16} /> Export CSV
+          {exporting ? <Loader2 size={16} className="animate-spin" /> : <Download size={16} />} {filtered ? `Export ${total} filtered` : "Export CSV"}
         </button>
       </div>
 
