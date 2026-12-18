@@ -22,6 +22,7 @@ interface ScheduleBooking {
   status: string;
   pickupLocation: string;
   isOffline: boolean;
+  bookedByName?: string;
 }
 
 const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
@@ -53,7 +54,7 @@ const fmtTime = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hou
 // Client-side CSV export (opens directly in Excel) — exports exactly the
 // rows currently shown for that section, respecting the date/city/status filters.
 const downloadCsv = (filename: string, rows: ScheduleBooking[], timeField: "startTime" | "endTime") => {
-  const headers = ["Time", "Booking ID", "Customer", "Mobile", "Car", "Reg No", "City", "Pickup Location", "Status"];
+  const headers = ["Time", "Booking ID", "Customer", "Mobile", "Car", "Reg No", "City", "Pickup Location", "Status", "Booked By"];
   const escape = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const lines = rows.map((b) => [
     fmtTime(b[timeField]),
@@ -65,6 +66,7 @@ const downloadCsv = (filename: string, rows: ScheduleBooking[], timeField: "star
     b.cityId?.name || "—",
     b.pickupLocation || "—",
     b.status,
+    b.bookedByName || "—",
   ].map(escape).join(","));
   const csv = [headers.join(","), ...lines].join("\n");
   const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8;" });
