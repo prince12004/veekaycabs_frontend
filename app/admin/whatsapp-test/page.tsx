@@ -5,7 +5,7 @@ import { Send, CheckCircle2, XCircle, Loader2, MessageSquare, Phone, Copy, Check
 import { adminApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
-type Template = { name: string; label: string; params: string[]; defaults: string[]; body?: string; isNew?: boolean };
+type Template = { name: string; label: string; params: string[]; defaults: string[]; body?: string; isNew?: boolean; envVar?: string };
 
 // Text of the payment-reminder template — create it in AiSensy exactly like this.
 // Sent by Loss Management (Recovery Queue) 3, 7 and 15 days after a loss is recorded.
@@ -14,6 +14,16 @@ const PAYMENT_REMINDER_BODY = `Hello {{1}},
 This is a reminder from Veekay Cabs. An amount of Rs. {{2}} is pending towards {{3}}. Booking reference: {{4}}.
 
 Please clear it at the earliest. Reply to this message if you need the payment link or have any questions.
+
+Thank you,
+Veekay Cabs`;
+
+// Sent to the team member who made a booking, as a copy of a customer reminder.
+const STAFF_FOLLOWUP_BODY = `Hello {{1}},
+
+Payment follow-up needed: {{2}} ({{3}}) has Rs. {{4}} pending towards {{5}}. Booking reference: {{6}}.
+
+Please follow up with the customer and update the record once it is collected.
 
 Thank you,
 Veekay Cabs`;
@@ -62,6 +72,16 @@ const TEMPLATES: Template[] = [
     defaults: ["Rahul Kumar", "35,000", "pending dues", "VK123456"],
     body: PAYMENT_REMINDER_BODY,
     isNew: true,
+    envVar: "AISENSY_LOSS_REMINDER_CAMPAIGN",
+  },
+  {
+    name: "vk_staff_payment_followup",
+    label: "Payment Follow-up to Booked By (Loss Management)",
+    params: ["Team Member", "Customer Name", "Customer Mobile", "Amount Due (number only)", "Reason", "Booking ID"],
+    defaults: ["Akki Chauhan", "Rahul Kumar", "9999999999", "35,000", "pending dues", "VK123456"],
+    body: STAFF_FOLLOWUP_BODY,
+    isNew: true,
+    envVar: "AISENSY_LOSS_STAFF_REMINDER_CAMPAIGN",
   },
 ];
 
@@ -295,11 +315,11 @@ export default function WhatsAppTestPage() {
                 </button>
               </div>
               <p className="text-[10px] text-[#9090A8]">
-                In AiSensy create a <strong>Utility</strong> template with this text and 4 variables, get it approved, then create the campaign above using it.
+                In AiSensy create a <strong>Utility</strong> template with this text and {t.params.length} variables, get it approved, then create the campaign above using it.
               </p>
               <pre className="text-xs text-[#4A4A6A] bg-[#F8F9FC] rounded-lg p-3 whitespace-pre-wrap font-sans">{t.body}</pre>
               <p className="text-[10px] text-[#9090A8]">
-                After the campaign works here, set <code className="bg-[#F8F9FC] px-1 rounded">AISENSY_LOSS_REMINDER_CAMPAIGN={t.name}</code> on the server and restart it. Reminders then go out automatically.
+                After the campaign works here, set <code className="bg-[#F8F9FC] px-1 rounded">{t.envVar}={t.name}</code> on the server and restart it. Reminders then go out automatically.
               </p>
             </div>
           ))}

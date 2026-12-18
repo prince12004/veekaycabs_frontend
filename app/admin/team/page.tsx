@@ -6,7 +6,7 @@ import { BarChart3, Edit2, GitMerge, Loader2, Plus, Trash2, UsersRound, X } from
 import toast from "react-hot-toast";
 import { teamApi } from "@/lib/api";
 
-type TeamMember = { _id: string; name: string; aliases: string[]; bookingCount: number };
+type TeamMember = { _id: string; name: string; aliases: string[]; bookingCount: number; mobile?: string };
 type Modal =
   | { type: "add" }
   | { type: "edit"; member: TeamMember }
@@ -21,6 +21,7 @@ export default function TeamManagementPage() {
   const [modal, setModal] = useState<Modal>(null);
   const [name, setName] = useState("");
   const [aliases, setAliases] = useState<string[]>([]);
+  const [mobile, setMobile] = useState("");
   const [targetId, setTargetId] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -37,6 +38,7 @@ export default function TeamManagementPage() {
   const openModal = (next: Modal) => {
     setName(next?.type === "edit" ? next.member.name : "");
     setAliases(next?.type === "edit" ? next.member.aliases : []);
+    setMobile(next?.type === "edit" ? next.member.mobile || "" : "");
     setTargetId("");
     setModal(next);
   };
@@ -47,10 +49,10 @@ export default function TeamManagementPage() {
     setSaving(true);
     try {
       if (modal.type === "add") {
-        await teamApi.create(name);
+        await teamApi.create(name, mobile);
         toast.success("Team member added");
       } else if (modal.type === "edit") {
-        await teamApi.update(modal.member._id, { name, aliases });
+        await teamApi.update(modal.member._id, { name, aliases, mobile });
         toast.success("Team member updated");
       } else {
         await teamApi.merge(modal.member._id, targetId);
@@ -108,7 +110,7 @@ export default function TeamManagementPage() {
             <table className="w-full">
               <thead>
                 <tr className="bg-[#F8F9FC] border-b border-[#E4E5EF]">
-                  {["Name", "Linked Spellings", "Bookings", "Action"].map((h) => (
+                  {["Name", "Mobile", "Linked Spellings", "Bookings", "Action"].map((h) => (
                     <th key={h} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-widest text-[#9090A8]">{h}</th>
                   ))}
                 </tr>
@@ -117,6 +119,7 @@ export default function TeamManagementPage() {
                 {members.map((m) => (
                   <tr key={m._id} className="border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors">
                     <td className="px-4 py-4 font-semibold text-[#0F0F1A] text-sm whitespace-nowrap">{m.name}</td>
+                    <td className="px-4 py-4 text-sm whitespace-nowrap">{m.mobile ? <span className="text-[#4A4A6A]">{m.mobile}</span> : <span className="text-[#B45309] text-xs">Not added</span>}</td>
                     <td className="px-4 py-4 text-[#4A4A6A] text-xs min-w-[160px]">{m.aliases.length ? m.aliases.join(", ") : "—"}</td>
                     <td className="px-4 py-4 text-sm font-bold">
                       <Link href={`/admin/bookings?bookedBy=${encodeURIComponent(m.name)}`} className="text-[#E8540A] hover:underline">{m.bookingCount}</Link>
@@ -164,6 +167,14 @@ export default function TeamManagementPage() {
                 {modal.type === "edit" && name.trim() !== modal.member.name && (
                   <p className="text-xs text-[#9090A8] mt-2">Past bookings keep the old name and still count under this member.</p>
                 )}
+              </div>
+            )}
+
+            {modal.type !== "merge" && (
+              <div>
+                <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Mobile (optional)</label>
+                <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/[^\d+\s]/g, ""))} inputMode="tel" placeholder="10-digit WhatsApp number" className={inputCls} />
+                <p className="text-xs text-[#9090A8] mt-2">Used to send payment follow-up reminders for bookings this person made.</p>
               </div>
             )}
 

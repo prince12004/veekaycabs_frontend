@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import InsuranceClaimCard from "@/components/admin/InsuranceClaimCard";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import ReminderModal from "@/components/admin/ReminderModal";
 import LossPaymentLinks from "@/components/admin/LossPaymentLinks";
 import toast from "react-hot-toast";
 import { lossesApi } from "@/lib/api";
@@ -16,7 +17,7 @@ import LossStatusBadge from "@/components/admin/LossStatusBadge";
 import DatePicker from "@/components/ui/DatePicker";
 import {
   LossRecord, RECOVERY_SOURCES, RECOVERY_MODES, SOURCE_LABEL, typeLabel, rupees, fmtDate, lossCost, mediaUrl,
-  vehicleOf, bookingOf, bookingHref, recoveryModeLabel, whatsappReminderLink, needsMatchCheck,
+  vehicleOf, bookingOf, bookingHref, recoveryModeLabel, whatsappReminderLink, whatsappBookedByLink, needsMatchCheck,
 } from "@/lib/losses";
 
 const errMsg = (err: unknown, fallback: string) =>
@@ -39,8 +40,7 @@ export default function LossDetailPage() {
   const [recFile, setRecFile] = useState<File | null>(null);
   const [reason, setReason] = useState("");
 
-  const [remindersOn, setRemindersOn] = useState(false);
-  const [reminding, setReminding] = useState(false);
+  const [remindOpen, setRemindOpen] = useState(false);
   const superAdmin = isSuperAdmin();
   const editable = canEdit("lossManagement");
 
@@ -52,25 +52,6 @@ export default function LossDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    lossesApi.reminderConfig().then(({ data }) => setRemindersOn(!!data.data?.configured)).catch(() => {});
-  }, []);
-
-  const sendReminder = async () => {
-    if (!r) return;
-    if (!window.confirm(`Send the payment reminder on WhatsApp to ${r.userId?.name ?? "this customer"} (${rupees(r.outstanding)})?`)) return;
-    setReminding(true);
-    try {
-      await lossesApi.remind(r._id);
-      toast.success("Reminder sent on WhatsApp");
-      load();
-    } catch (err) {
-      const msg = errMsg(err, "Failed to send reminder");
-      const link = whatsappReminderLink(r);
-      if (link && window.confirm(`${msg}\n\nOpen WhatsApp with the message instead?`)) window.open(link, "_blank", "noopener,noreferrer");
-      else toast.error(msg);
-    } finally { setReminding(false); }
-  };
 
   const addRecovery = async (allowExcess = false) => {
     if (!r) return;
@@ -144,7 +125,7 @@ export default function LossDetailPage() {
   const cost = lossCost(r);
   const hasActual = r.actualCost !== undefined && r.actualCost !== null;
   const unconfirmed = needsMatchCheck(r);
-  const waLink = unconfirmed ? null : whatsappReminderLink(r);
+  const canRemind = !unconfirmed && (!!whatsappReminderLink(r) || !!whatsappBookedByLink(r));
   const rejected = r.source === "challan_check" && r.companyLiability && !!r.userId;
   const when = (d?: string | null) => (d ? new Date(d).toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "—");
   const verifyMatch = async (correct: boolean) => {
@@ -187,6 +168,8 @@ export default function LossDetailPage() {
           )}
         </div>
       </div>
+
+      {remindOpen && <ReminderModal record={r} onClose={() => setRemindOpen(false)} onSent={load} />}
 
       {/* Challan ↔ customer check */}
       {r.source === "challan_check" && r.match && (
@@ -432,17 +415,12 @@ export default function LossDetailPage() {
               ) : <span>No customer</span>}
             </div>
             {r.outstanding > 0 && !r.companyLiability && r.userId && (
-              waLink && (remindersOn && editable ? (
-                <button onClick={sendReminder} disabled={reminding}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold disabled:opacity-60">
-                  {reminding ? <Loader2 size={14} className="animate-spin" /> : <WhatsAppIcon size={15} />} Send WhatsApp Reminder
+              canRemind && (
+                <button onClick={() => setRemindOpen(true)}
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
+                  <WhatsAppIcon size={15} /> Send WhatsApp Reminder
                 </button>
-              ) : (
-                <a href={waLink} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-white text-xs font-bold">
-                  <WhatsAppIcon size={15} /> Remind on WhatsApp
-                </a>
-              ))
+              )
             )}
             {!r.companyLiability && r.userId && !unconfirmed && (
               <LossPaymentLinks lossId={r._id} canSend={r.outstanding > 0} onPaid={load} />
@@ -452,7 +430,7 @@ export default function LossDetailPage() {
                 <p className="text-[10px] font-bold text-[#9090A8] uppercase tracking-wider">Reminders sent</p>
                 {[...r.reminders!].reverse().slice(0, 5).map((m, i) => (
                   <p key={i} className="text-xs text-[#4A4A6A]">
-                    {new Date(m.at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} · {m.auto ? "Scheduled" : "Manual"} · {rupees(m.amount)}
+                    {new Date(m.at).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })} · {m.auto ? "Scheduled" : "Manual"} · {m.to === "booked_by" ? `to ${m.recipientName || "Booked By"} (Booked By)` : "to customer"} · {rupees(m.amount)}
                     {m.success === false && <span className="text-[#B91C1C]"> · failed</span>}
                   </p>
                 ))}

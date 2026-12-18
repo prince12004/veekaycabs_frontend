@@ -56,7 +56,9 @@ export interface LossRecord {
   match?: ChallanMatch | null;
   challan?: { matchVerifiedAt?: string; matchVerifiedBy?: string; challanNumber?: string; challanDate?: string; offence?: string; location?: string; challanStatus?: string };
   mediaUrls?: string[];
-  reminders?: { at: string; auto?: boolean; amount?: number; success?: boolean; error?: string }[];
+  reminders?: { at: string; auto?: boolean; amount?: number; success?: boolean; error?: string; to?: "customer" | "booked_by"; recipientName?: string }[];
+  // The team member who made the booking, and whether they can be messaged.
+  bookedBy?: { name: string; onTeam: boolean; mobile: string };
   history?: LossHistory[];
   createdAt: string;
 }
@@ -223,6 +225,29 @@ export interface ChallanMatch {
 // reminders or payment links until someone has.
 export const needsMatchCheck = (r: Pick<LossRecord, "source" | "companyLiability" | "userId" | "challan">) =>
   r.source === "challan_check" && !r.companyLiability && !!r.userId && !r.challan?.matchVerifiedAt;
+
+// The internal follow-up note for the team member who made the booking.
+export const staffReminderMessage = (r: LossRecord) => {
+  const staff = r.bookedBy?.name?.trim();
+  const booking = bookingOf(r);
+  const reason = `${REMINDER_REASON[r.type] ?? "pending charges"}${r.challan?.challanNumber ? ` (challan no. ${r.challan.challanNumber})` : ""}`;
+  return [
+    `Hello${staff ? ` ${staff}` : ""},`,
+    "",
+    `Payment follow-up needed: ${r.userId?.name ?? "the customer"}${r.userId?.mobile ? ` (${r.userId.mobile})` : ""} has Rs. ${Math.round(r.outstanding || 0).toLocaleString("en-IN")} pending towards ${reason}${booking ? `. Booking reference: #${booking.bookingId}` : ""}.`,
+    "",
+    "Please follow up with the customer and update the record once it is collected.",
+    "",
+    "Veekay Cabs",
+  ].join("\n");
+};
+
+// WhatsApp link to the Booked By team member with the follow-up already typed.
+export const whatsappBookedByLink = (r: LossRecord) => {
+  const digits = (r.bookedBy?.mobile || "").replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  return `https://wa.me/${digits.length === 10 ? `91${digits}` : digits}?text=${encodeURIComponent(staffReminderMessage(r))}`;
+};
 
 export const rupees = (n?: number) => `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
 

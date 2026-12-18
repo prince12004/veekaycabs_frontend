@@ -371,7 +371,8 @@ export const lossesApi = {
   leakage: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/leakage", { params }),
   downtime: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/downtime", { params }),
   reminderConfig: () => adminApi.get("/api/admin/losses/reminders/config"),
-  remind: (id: string) => adminApi.post(`/api/admin/losses/${id}/remind`),
+  // recipients: "customer" (default) and/or "booked_by" (the team member who made the booking)
+  remind: (id: string, recipients: ("customer" | "booked_by")[] = ["customer"]) => adminApi.post(`/api/admin/losses/${id}/remind`, { recipients }),
   // Confirm (or reject) that a date-matched challan belongs to the customer.
   verifyMatch: (id: string, correct: boolean) => adminApi.post(`/api/admin/losses/${id}/verify-match`, { correct }),
   listClaims: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/claims", { params }),
@@ -385,8 +386,8 @@ export const lossesApi = {
 
 export const teamApi = {
   getAll: () => adminApi.get("/api/admin/team"),
-  create: (name: string) => adminApi.post("/api/admin/team", { name }),
-  update: (id: string, data: { name?: string; aliases?: string[] }) => adminApi.put(`/api/admin/team/${id}`, data),
+  create: (name: string, mobile?: string) => adminApi.post("/api/admin/team", { name, mobile }),
+  update: (id: string, data: { name?: string; aliases?: string[]; mobile?: string }) => adminApi.put(`/api/admin/team/${id}`, data),
   merge: (id: string, targetId: string) => adminApi.post(`/api/admin/team/${id}/merge`, { targetId }),
   remove: (id: string) => adminApi.delete(`/api/admin/team/${id}`),
 };
