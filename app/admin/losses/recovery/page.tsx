@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, Suspense } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon, Search, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import ReminderModal from "@/components/admin/ReminderModal";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
@@ -14,9 +14,28 @@ import { cn } from "@/lib/utils";
 import LossStatusBadge from "@/components/admin/LossStatusBadge";
 import { LOSS_TYPES, LossRecord, rupees, fmtDate, daysSince, vehicleOf, bookingOf, typeLabel, whatsappReminderLink, whatsappBookedByLink, needsMatchCheck } from "@/lib/losses";
 
-// Money a known customer still owes, oldest first — the follow-up list.
+// Money a known customer still owes, one row per customer, oldest first. "View"
+// opens that customer's separate losses.
 // Age buckets from the dashboard's "Unrecovered Amounts by Age" (?age=…).
 const AGES = ["0-30", "31-60", "60+"];
+
+interface CustomerRow {
+  _id: string;
+  customer: LossRecord["userId"] | null;
+  total: number;
+  oldest: string;
+  items: LossRecord[];
+}
+
+const daysColor = (days: number) => (days > 60 ? "#B91C1C" : days > 30 ? "#B45309" : "#4A4A6A");
+const remindedCount = (r: LossRecord) => r.reminders?.filter((m) => m.to !== "booked_by").length ?? 0;
+const unique = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean))) as string[];
+// "Challan / Fine × 3, Damage"
+const typeSummary = (items: LossRecord[]) =>
+  unique(items.map((r) => r.type)).map((t) => {
+    const n = items.filter((r) => r.type === t).length;
+    return `${typeLabel(t)}${n > 1 ? ` × ${n}` : ""}`;
+  }).join(", ");
 
 export default function RecoveryQueuePage() {
   return (
@@ -30,7 +49,9 @@ function RecoveryQueue() {
   const router = useRouter();
   const sp = useSearchParams();
   const age = AGES.includes(sp.get("age") || "") ? (sp.get("age") as string) : "";
-  const [rows, setRows] = useState<LossRecord[]>([]);
+  const [rows, setRows] = useState<CustomerRow[]>([]);
+  const [itemCount, setItemCount] = useState(0);
+  const [openId, setOpenId] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
   const [count, setCount] = useState(0);
   const [pages, setPages] = useState(1);
@@ -76,6 +97,7 @@ function RecoveryQueue() {
         setRows(data.data || []);
         setTotal(data.total || 0);
         setCount(data.count || 0);
+        setItemCount(data.itemCount || 0);
         setUnverified(data.unverified || 0);
         setPages(data.pages || 1);
         if (page > (data.pages || 1)) setPage(data.pages || 1); // e.g. the last item on the last page was paid
@@ -91,7 +113,7 @@ function RecoveryQueue() {
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A] font-syne">Recovery Queue</h1>
           <p className="text-[#9090A8] text-sm">
-            {count} {query || type || age ? "matching" : "open"} item{count === 1 ? "" : "s"} · {rupees(total)} owed by customers · oldest first
+            {count} customer{count === 1 ? "" : "s"} · {itemCount} {query || type || age ? "matching" : "open"} item{itemCount === 1 ? "" : "s"} · {rupees(total)} owed · oldest first
             {age && (
               <button onClick={() => router.replace("/admin/losses/recovery")} className="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#FFF3ED] text-[#E8540A] text-xs font-bold">
                 {age} days <X size={12} />
@@ -99,7 +121,7 @@ function RecoveryQueue() {
             )}
           </p>
           <p className="text-xs text-[#9090A8] mt-0.5">
-            {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off. Use the WhatsApp icon on a row to send one."}
+            {remindersOn ? `Automatic WhatsApp reminders go out ${scheduleDays.slice(0, -1).join(", ")}${scheduleDays.length > 1 ? " and " : ""}${scheduleDays[scheduleDays.length - 1]} days after a loss is recorded.` : "Automatic WhatsApp reminders are off. Press View on a customer, then use the WhatsApp icon to send one."}
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -148,63 +170,101 @@ function RecoveryQueue() {
             <table className="w-full">
               <thead>
                 <tr className="bg-[#F8F9FC] border-b border-[#E4E5EF]">
-                  {["Customer", "Loss", "Vehicle / Booking", "Incident", "Days Open", "Outstanding", "Status", ""].map((h) => (
+                  {["Customer", "Losses", "Vehicle / Booking", "Oldest Incident", "Days Open", "Total Outstanding", ""].map((h) => (
                     <th key={h} className="px-4 py-3.5 text-left text-[10px] font-bold uppercase tracking-widest text-[#9090A8] whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((r, i) => {
-                  const days = daysSince(r.incidentDate);
-                  const unconfirmed = needsMatchCheck(r);
-                  // Reachable if either the customer or the Booked By has a usable number.
-                  const canRemind = !unconfirmed && (!!whatsappReminderLink(r) || !!whatsappBookedByLink(r));
+                {rows.map((c) => {
+                  const items = c.items ?? [];
+                  const open = openId === c._id;
+                  const days = daysSince(c.oldest);
+                  const toCheck = items.filter(needsMatchCheck).length;
+                  const vehicles = unique(items.map((r) => vehicleOf(r)?.registrationNo));
+                  const bookings = unique(items.map((r) => bookingOf(r)?.bookingId));
                   return (
-                    <tr key={r._id} onClick={() => router.push(`/admin/losses/${r._id}`)}
-                      className={cn("border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors cursor-pointer", i % 2 === 1 ? "bg-[#F8F9FC]/50" : "")}>
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[#0F0F1A] text-sm">{r.userId?.name ?? "—"}</p>
-                        <p className="text-[#9090A8] text-xs">{r.userId?.mobile ?? ""}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-sm text-[#0F0F1A]">{typeLabel(r.type)}</p>
-                        <p className="text-[10px] text-[#9090A8] font-mono">{r.lossId}{r.challan?.challanNumber ? ` · ${r.challan.challanNumber}` : ""}</p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-sm text-[#0F0F1A]">{vehicleOf(r)?.registrationNo ?? "—"}</p>
-                        <p className="text-xs text-[#9090A8]">{bookingOf(r) ? `#${bookingOf(r)!.bookingId}` : "No booking"}</p>
-                      </td>
-                      <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(r.incidentDate)}</td>
-                      <td className="px-4 py-3.5 text-sm font-semibold whitespace-nowrap" style={{ color: days > 60 ? "#B91C1C" : days > 30 ? "#B45309" : "#4A4A6A" }}>
-                        {days}
-                        {(r.reminders?.filter((m) => m.to !== "booked_by").length ?? 0) > 0 && <span className="block text-[10px] font-normal text-[#9090A8]">reminded {r.reminders!.filter((m) => m.to !== "booked_by").length}×</span>}
-                      </td>
-                      <td className="px-4 py-3.5 text-sm font-bold text-[#E8540A] whitespace-nowrap">{rupees(r.outstanding)}</td>
-                      <td className="px-4 py-3.5">
-                        <LossStatusBadge status={r.status} />
-                        {unconfirmed && <span className="block mt-1 text-[10px] font-bold text-[#B45309] whitespace-nowrap">Check customer</span>}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          {canLink && !unconfirmed && (
-                            <button onClick={() => setLinkFor(r._id)} title="Send a Razorpay payment link"
-                              className="w-8 h-8 rounded-lg bg-[#E0E7FF] text-[#3730A3] hover:bg-[#3730A3] hover:text-white transition-colors flex items-center justify-center">
-                              <LinkIcon size={13} />
-                            </button>
-                          )}
-                          {canRemind && (
-                            <button onClick={() => setReminderFor(r)} title="Send WhatsApp reminder"
-                              className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center">
-                              <WhatsAppIcon size={16} />
-                            </button>
-                          )}
-                          <Link href={`/admin/losses/${r._id}`} title="Open — record a payment here"
-                            className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
-                            <Eye size={13} />
-                          </Link>
-                        </div>
-                      </td>
-                    </tr>
+                    <Fragment key={c._id}>
+                      <tr onClick={() => setOpenId(open ? null : c._id)}
+                        className={cn("border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors cursor-pointer", open && "bg-[#FFF3ED]")}>
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-[#0F0F1A] text-sm">{c.customer?.name ?? "—"}</p>
+                          <p className="text-[#9090A8] text-xs">{c.customer?.mobile ?? ""}</p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <p className="text-sm text-[#0F0F1A]">{items.length} item{items.length === 1 ? "" : "s"}</p>
+                          <p className="text-[11px] text-[#9090A8]">{typeSummary(items)}</p>
+                          {toCheck > 0 && <p className="text-[10px] font-bold text-[#B45309]">{toCheck} to check</p>}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <p className="text-sm text-[#0F0F1A]">{vehicles[0] ?? "—"}{vehicles.length > 1 ? ` +${vehicles.length - 1}` : ""}</p>
+                          <p className="text-xs text-[#9090A8]">{bookings[0] ? `#${bookings[0]}${bookings.length > 1 ? ` +${bookings.length - 1}` : ""}` : "No booking"}</p>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(c.oldest)}</td>
+                        <td className="px-4 py-3.5 text-sm font-semibold" style={{ color: daysColor(days) }}>{days}</td>
+                        <td className="px-4 py-3.5 text-base font-black text-[#E8540A] whitespace-nowrap">{rupees(c.total)}</td>
+                        <td className="px-4 py-3.5 text-right">
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : c._id); }} aria-expanded={open}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#DBEAFE] text-[#1E40AF] text-xs font-bold hover:bg-[#1E40AF] hover:text-white transition-colors">
+                            <Eye size={13} /> View {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                          </button>
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr className="border-b border-[#E4E5EF] bg-[#F8F9FC]">
+                          <td colSpan={7} className="px-4 py-3">
+                            <div className="bg-white rounded-xl border border-[#E4E5EF] divide-y divide-[#E4E5EF]">
+                              {items.map((r) => {
+                                const unconfirmed = needsMatchCheck(r);
+                                // Reachable if either the customer or the Booked By has a usable number.
+                                const canRemind = !unconfirmed && (!!whatsappReminderLink(r) || !!whatsappBookedByLink(r));
+                                return (
+                                  <div key={r._id} onClick={() => router.push(`/admin/losses/${r._id}`)}
+                                    className="flex items-center flex-wrap gap-x-6 gap-y-2 px-4 py-3 cursor-pointer hover:bg-[#FFF3ED]">
+                                    <div className="min-w-[220px] flex-1">
+                                      <p className="text-sm text-[#0F0F1A]">{typeLabel(r.type)}</p>
+                                      <p className="text-[10px] text-[#9090A8] font-mono">{r.lossId}{r.challan?.challanNumber ? ` · ${r.challan.challanNumber}` : ""}</p>
+                                    </div>
+                                    <div className="w-36">
+                                      <p className="text-xs text-[#0F0F1A]">{vehicleOf(r)?.registrationNo ?? "—"}</p>
+                                      <p className="text-[11px] text-[#9090A8]">{bookingOf(r) ? `#${bookingOf(r)!.bookingId}` : "No booking"}</p>
+                                    </div>
+                                    <div className="w-28">
+                                      <p className="text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(r.incidentDate)}</p>
+                                      <p className="text-[11px] font-semibold" style={{ color: daysColor(daysSince(r.incidentDate)) }}>{daysSince(r.incidentDate)} days</p>
+                                      {remindedCount(r) > 0 && <p className="text-[10px] text-[#9090A8]">reminded {remindedCount(r)}×</p>}
+                                    </div>
+                                    <p className="w-24 text-sm font-bold text-[#E8540A] whitespace-nowrap">{rupees(r.outstanding)}</p>
+                                    <div className="w-28">
+                                      <LossStatusBadge status={r.status} />
+                                      {unconfirmed && <span className="block mt-1 text-[10px] font-bold text-[#B45309] whitespace-nowrap">Check customer</span>}
+                                    </div>
+                                    <div className="flex gap-1.5 w-28 justify-end" onClick={(e) => e.stopPropagation()}>
+                                      {canLink && !unconfirmed && (
+                                        <button onClick={() => setLinkFor(r._id)} title="Send a Razorpay payment link"
+                                          className="w-8 h-8 rounded-lg bg-[#E0E7FF] text-[#3730A3] hover:bg-[#3730A3] hover:text-white transition-colors flex items-center justify-center">
+                                          <LinkIcon size={13} />
+                                        </button>
+                                      )}
+                                      {canRemind && (
+                                        <button onClick={() => setReminderFor(r)} title="Send WhatsApp reminder"
+                                          className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center">
+                                          <WhatsAppIcon size={16} />
+                                        </button>
+                                      )}
+                                      <Link href={`/admin/losses/${r._id}`} title="Open — record a payment here"
+                                        className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
+                                        <Eye size={13} />
+                                      </Link>
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
                   );
                 })}
               </tbody>
@@ -215,7 +275,7 @@ function RecoveryQueue() {
         {!loading && rows.length > 0 && (
           <div className="flex items-center justify-between flex-wrap gap-3 px-6 py-4 border-t border-[#E4E5EF]">
             <p className="text-[#9090A8] text-sm">
-              Showing {(page - 1) * pageSize + 1}–{(page - 1) * pageSize + rows.length} of {count} · Page {page} of {pages}
+              Showing {(page - 1) * pageSize + 1}–{(page - 1) * pageSize + rows.length} of {count} customers · Page {page} of {pages}
             </p>
             <div className="flex items-center gap-2">
               <select value={pageSize} onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
