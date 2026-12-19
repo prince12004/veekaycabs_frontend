@@ -133,7 +133,9 @@ export default function LossForm({ existing, presetBookingId, presetTempoBooking
     setSaving(true);
     try {
       const { data } = existing ? await lossesApi.update(existing._id, fd) : await lossesApi.create(fd);
-      toast.success(existing ? "Loss record updated" : "Loss record created");
+      // A repeat entry is added into the record that already exists.
+      if (data.merged) toast(data.message, { duration: 9000 });
+      else toast.success(existing ? "Loss record updated" : "Loss record created");
       router.push(`/admin/losses/${data.data._id}`);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
