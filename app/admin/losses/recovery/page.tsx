@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Loader2, RefreshCw, HandCoins, Eye, Link as LinkIcon, Search, ChevronLeft, ChevronRight, ChevronDown, ChevronUp, X } from "lucide-react";
 import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import ReminderModal from "@/components/admin/ReminderModal";
+import CustomerReminderModal from "@/components/admin/CustomerReminderModal";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
 import { canAdd, canEdit } from "@/lib/adminPermissions";
 import toast from "react-hot-toast";
@@ -68,6 +69,7 @@ function RecoveryQueue() {
   const [scheduleDays, setScheduleDays] = useState<number[]>([3, 7, 15]);
   const [reminderFor, setReminderFor] = useState<LossRecord | null>(null);
   const [linkFor, setLinkFor] = useState<string | null>(null);
+  const [remindAll, setRemindAll] = useState<string | null>(null);
   const canLink = canAdd("paymentLinks") || canEdit("lossManagement");
 
   useEffect(() => {
@@ -154,6 +156,7 @@ function RecoveryQueue() {
       </div>
 
       {reminderFor && <ReminderModal record={reminderFor} onClose={() => setReminderFor(null)} onSent={load} />}
+      {remindAll && <CustomerReminderModal userId={remindAll} onClose={() => setRemindAll(null)} onSent={load} />}
       {linkFor && <PaymentLinkModal lossRecordId={linkFor} onClose={() => { setLinkFor(null); load(); }} />}
 
       <div className="bg-white rounded-2xl border border-[#E4E5EF] overflow-hidden">
@@ -203,9 +206,15 @@ function RecoveryQueue() {
                         <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(c.oldest)}</td>
                         <td className="px-4 py-3.5 text-sm font-semibold" style={{ color: daysColor(days) }}>{days}</td>
                         <td className="px-4 py-3.5 text-base font-black text-[#E8540A] whitespace-nowrap">{rupees(c.total)}</td>
-                        <td className="px-4 py-3.5 text-right">
+                        <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                          <button type="button" onClick={(e) => { e.stopPropagation(); setRemindAll(c._id); }} disabled={toCheck === items.length}
+                            title={toCheck === items.length ? "Check the customer on these challans first (open View)" : "Send one WhatsApp reminder for the total"}
+                            aria-label={`Send one WhatsApp reminder to ${c.customer?.name ?? "this customer"}`}
+                            className="mr-2 inline-flex align-middle items-center justify-center w-9 h-9 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors disabled:opacity-40 disabled:pointer-events-none">
+                            <WhatsAppIcon size={17} />
+                          </button>
                           <button type="button" onClick={(e) => { e.stopPropagation(); setOpenId(open ? null : c._id); }} aria-expanded={open}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#DBEAFE] text-[#1E40AF] text-xs font-bold hover:bg-[#1E40AF] hover:text-white transition-colors">
+                            className="inline-flex align-middle items-center gap-1.5 px-3 py-2 rounded-lg bg-[#DBEAFE] text-[#1E40AF] text-xs font-bold hover:bg-[#1E40AF] hover:text-white transition-colors">
                             <Eye size={13} /> View {open ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
                           </button>
                         </td>
