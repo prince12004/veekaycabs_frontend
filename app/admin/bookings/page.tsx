@@ -22,7 +22,7 @@ interface Booking {
   amountPaid: number;
   balanceDue?: number;
   discount?: number;
-  closingBill?: { discountAmount?: number; discountType?: "fixed" | "percentage"; discountValue?: number };
+  closingBill?: { closedAt?: string; discountAmount?: number; discountType?: "fixed" | "percentage"; discountValue?: number };
   paymentMode: string;
   status: "pending" | "confirmed" | "active" | "completed" | "cancelled";
   bookedBy?: string;
@@ -51,7 +51,7 @@ function AdminBookingsContent() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [total, setTotal] = useState(0);
-  const [counts, setCounts] = useState({ confirmed: 0, active: 0, pending: 0, completed: 0, cancelled: 0, dropOffs: 0 });
+  const [counts, setCounts] = useState({ confirmed: 0, active: 0, pending: 0, completed: 0, cancelled: 0, dropOffs: 0, closed: 0, billPending: 0 });
   const [pages, setPages] = useState(1);
 
   const [search, setSearch] = useState("");
@@ -90,6 +90,8 @@ function AdminBookingsContent() {
     const params: Record<string, string> = {};
     if (debouncedSearch) params.search = debouncedSearch;
     if (statusFilter === "Drop-offs") params.dropOffs = "true";
+    else if (statusFilter === "Closed") { params.status = "completed"; params.billStatus = "closed"; }
+    else if (statusFilter === "Bill pending") { params.status = "completed"; params.billStatus = "pending"; }
     else if (statusFilter !== "All") params.status = statusFilter.toLowerCase();
     if (fromDate) params.from = fromDate;
     if (toDate) params.to = toDate;
@@ -171,13 +173,15 @@ function AdminBookingsContent() {
       </div>
 
       {/* Summary Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-8 gap-3">
         {[
           { label: "Confirmed", count: counts.confirmed, icon: CheckCircle, color: "#10B981", bg: "#D1FAE5" },
           { label: "Active",    count: counts.active,    icon: Activity,     color: "#3B82F6", bg: "#DBEAFE" },
           { label: "Pending",   count: counts.pending,   icon: Clock,        color: "#F59E0B", bg: "#FEF3C7" },
           { label: "Drop-offs", count: counts.dropOffs,  icon: PhoneCall,    color: "#EF4444", bg: "#FEE2E2" },
           { label: "Completed", count: counts.completed, icon: Calendar,     color: "#9090A8", bg: "#F1F2F7" },
+          { label: "Closed",       count: counts.closed,      icon: CheckCircle, color: "#059669", bg: "#D1FAE5" },
+          { label: "Bill pending", count: counts.billPending, icon: Clock,       color: "#D97706", bg: "#FEF3C7" },
           { label: "Cancelled", count: counts.cancelled, icon: XCircle,      color: "#EF4444", bg: "#FEE2E2" },
         ].map(({ label, count, icon: Icon, color, bg }) => (
           <button
@@ -213,7 +217,7 @@ function AdminBookingsContent() {
           onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
           className="border-[1.5px] border-[#E4E5EF] rounded-xl px-3 py-2.5 text-sm focus:border-[#E8540A] outline-none bg-white"
         >
-          {["All", "Pending", "Confirmed", "Active", "Drop-offs", "Completed", "Cancelled"].map(s => <option key={s}>{s}</option>)}
+          {["All", "Pending", "Confirmed", "Active", "Drop-offs", "Completed", "Closed", "Bill pending", "Cancelled"].map(s => <option key={s}>{s}</option>)}
         </select>
         <select
           aria-label="Team member"
@@ -271,7 +275,11 @@ function AdminBookingsContent() {
               </thead>
               <tbody>
                 {bookings.map((b, i) => {
-                  const s = statusColors[b.status] || statusColors.pending;
+                  // "Closed" is a completed booking whose closing bill exists.
+                  const isCompleted = b.status === "completed";
+                  const billClosed = isCompleted && !!b.closingBill?.closedAt;
+                  const s = isCompleted ? (billClosed ? { bg: "#D1FAE5", text: "#065F46" } : { bg: "#FEF3C7", text: "#92400E" }) : (statusColors[b.status] || statusColors.pending);
+                  const statusText = isCompleted ? (billClosed ? "Closed" : "Bill pending") : b.status;
                   return (
                     <tr key={b._id} className={`border-b border-[#E4E5EF] hover:bg-[#FFF3ED] transition-colors ${i % 2 === 1 ? "bg-[#F8F9FC]/50" : ""}`}>
                       <td className="px-4 py-4 font-mono text-[11px] text-[#4A4A6A] max-w-[180px]">
@@ -325,8 +333,8 @@ function AdminBookingsContent() {
                       </td>
                       <td className="px-4 py-4 text-[#4A4A6A] text-xs">{fmtMode(b.paymentMode)}</td>
                       <td className="px-4 py-4">
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-full capitalize" style={{ backgroundColor: s.bg, color: s.text }}>
-                          {b.status}
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-full capitalize whitespace-nowrap" style={{ backgroundColor: s.bg, color: s.text }}>
+                          {statusText}
                         </span>
                       </td>
                       <td className="px-4 py-4">
