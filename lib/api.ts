@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const API_BASE =
+export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 const api = axios.create({
@@ -150,6 +150,7 @@ export const agreementsApi = {
     adminApi.post(`/api/admin/agreements/${id}/sign`, data),
   email: (id: string, to?: string) => adminApi.post(`/api/admin/agreements/${id}/email`, to ? { to } : {}),
   shareLink: (id: string) => adminApi.post(`/api/admin/agreements/${id}/share-link`),
+  sendForApproval: (id: string) => adminApi.post(`/api/admin/agreements/${id}/approval-link`),
   lookupCustomer: (mobile: string) => adminApi.get("/api/admin/agreements/customer", { params: { mobile } }),
   ensureCustomer: (mobile: string, name?: string) => adminApi.post("/api/admin/agreements/customer", { mobile, name }),
   uploadDocument: (userId: string, docType: string, side: string, file: File) => {

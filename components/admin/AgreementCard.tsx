@@ -8,19 +8,19 @@ import { canEdit } from "@/lib/adminPermissions";
 import SignaturePad, { SignaturePadHandle } from "@/components/admin/SignaturePad";
 
 type Agreement = {
-  applicable: boolean; _id?: string; agreementNo?: string; status?: "pending" | "generated" | "signed" | "completed";
+  applicable: boolean; _id?: string; agreementNo?: string; status?: "pending" | "generated" | "sent" | "signed" | "completed"; awaitingApproval?: boolean;
   missingDocuments?: string[]; consentText?: string; pdfHash?: string | null;
-  signing?: { signedAt?: string; signerName?: string; otpVerifiedAt?: string; otpSkippedReason?: string } | null;
-  sent?: { emailAt?: string; emailTo?: string; whatsappLinkAt?: string };
+  signing?: { signedAt?: string; signerName?: string; otpVerifiedAt?: string; otpSkippedReason?: string; method?: string } | null;
+  sent?: { emailAt?: string; emailTo?: string; whatsappLinkAt?: string; approvalLinkAt?: string; approvalLinkBy?: string };
   audit?: { at: string; action: string; by?: string }[];
   customer?: { name: string; email: string; mobile: string; mobileMasked: string; canReceiveOtp: boolean };
 };
 
 const BADGE: Record<string, string> = {
-  pending: "bg-[#FEF3C7] text-[#92400E]", generated: "bg-[#DBEAFE] text-[#1E40AF]",
+  pending: "bg-[#FEF3C7] text-[#92400E]", generated: "bg-[#DBEAFE] text-[#1E40AF]", sent: "bg-[#FEF3C7] text-[#92400E]",
   signed: "bg-[#D1FAE5] text-[#065F46]", completed: "bg-[#D1FAE5] text-[#065F46]",
 };
-const LABEL: Record<string, string> = { pending: "Pending documents", generated: "Ready to sign", signed: "Signed", completed: "Completed" };
+const LABEL: Record<string, string> = { pending: "Pending documents", generated: "Ready to sign", sent: "Awaiting customer approval", signed: "Signed", completed: "Completed" };
 
 // Rental agreement for one booking: shows KYC status, lets staff collect the customer's
 // signature (with an OTP to their mobile) at car handover, then share the signed PDF.
@@ -41,6 +41,18 @@ export default function AgreementCard({ bookingId, onChange }: { bookingId: stri
     catch { setA({ applicable: false }); }
   }, [bookingId]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { load(); }, [load]);
+
+  // While the customer has the link, check every 20 seconds and tell the team as soon as it is approved.
+  const lastStatus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (lastStatus.current === "sent" && (a?.status === "signed" || a?.status === "completed")) {
+      toast.success(`${a.customer?.name || "Customer"} approved the rental agreement`, { duration: 8000 });
+    }
+    lastStatus.current = a?.status;
+    if (a?.status !== "sent") return;
+    const t = setInterval(load, 20000);
+    return () => clearInterval(t);
+  }, [a?.status, load]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!a || !a.applicable) return null;
   const signed = a.status === "signed" || a.status === "completed";
@@ -70,6 +82,21 @@ export default function AgreementCard({ bookingId, onChange }: { bookingId: stri
       await agreementsApi.sign(a._id!, { signature, consent, ...(canOtp ? { otp } : { skipOtpReason: skipReason }) });
       toast.success("Agreement signed"); setOpen(false); setOtp(""); setConsent(false); setOtpSent(false); await load();
     } catch (e: any) { toast.error(e?.response?.data?.message || "Could not save the signature"); } finally { setBusy(""); }
+  };
+  const sendForApproval = async () => {
+    setBusy("approve");
+    try {
+      const { data } = await agreementsApi.sendForApproval(a._id!);
+      const d = data.data as { url: string; message: string; mobile: string; autoSent: boolean };
+      try { await navigator.clipboard.writeText(d.url); } catch { /* copying is a convenience only */ }
+      if (d.autoSent) toast.success("Approval link sent to the customer on WhatsApp");
+      else {
+        const digits = String(d.mobile || "").replace(/\D/g, "").slice(-10);
+        window.open(`https://wa.me/${digits.length === 10 ? "91" + digits : ""}?text=${encodeURIComponent(d.message)}`, "_blank");
+        toast.success("WhatsApp opened. Press Send to share the approval link. The link is also copied.");
+      }
+      await load();
+    } catch (e: any) { toast.error(e?.response?.data?.message || "Could not create the approval link"); } finally { setBusy(""); }
   };
   const email = async () => {
     setBusy("email");
@@ -109,7 +136,12 @@ export default function AgreementCard({ bookingId, onChange }: { bookingId: stri
           {signed && <button onClick={() => openPdf(true)} disabled={!!busy} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-[#E4E5EF] hover:bg-[#F8F9FC]"><Download size={13} /> Download</button>}
           {signed && editable && <button onClick={email} disabled={!!busy} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl border border-[#E4E5EF] hover:bg-[#F8F9FC]">{busy === "email" ? <Loader2 size={13} className="animate-spin" /> : <Mail size={13} />} {a.sent?.emailAt ? "Email again" : "Email"}</button>}
           {signed && editable && <button onClick={whatsapp} disabled={!!busy} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-[#25D366] text-white hover:opacity-90">{busy === "wa" ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />} WhatsApp</button>}
-          {a.status === "generated" && editable && <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-[#E8540A] text-white hover:opacity-90"><FileSignature size={13} /> Sign at handover</button>}
+          {(a.status === "generated" || a.status === "sent") && editable && canOtp && (
+            <button onClick={sendForApproval} disabled={!!busy} className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-xl bg-[#25D366] text-white hover:opacity-90">
+              {busy === "approve" ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />} {a.status === "sent" ? "Resend approval link" : "Send for approval"}
+            </button>
+          )}
+          {(a.status === "generated" || a.status === "sent") && editable && <button onClick={() => setOpen(true)} className="flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-[#E8540A] text-white hover:opacity-90"><FileSignature size={13} /> Sign at handover</button>}
         </div>
       </div>
 
@@ -119,12 +151,17 @@ export default function AgreementCard({ bookingId, onChange }: { bookingId: stri
           <span>Customer documents missing: <b>{(a.missingDocuments || []).join(", ")}</b>. Add them under the User Docs tab before handover.</span>
         </div>
       )}
-      {!signed && a.status === "generated" && (
+      {a.status === "sent" && (
+        <p className="px-6 pb-4 -mt-1 text-xs text-[#92400E]">
+          Approval link sent{a.sent?.approvalLinkAt ? ` on ${new Date(a.sent.approvalLinkAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}` : ""}. Waiting for the customer to approve (this page updates by itself). The link works for 7 days.
+        </p>
+      )}
+      {a.status === "generated" && (
         <p className="px-6 pb-4 -mt-1 text-xs text-[#9090A8]">Documents are complete. Ask the customer to review and sign when the car is handed over.</p>
       )}
       {signed && (
         <p className="px-6 pb-4 -mt-1 text-xs text-[#065F46] flex items-center gap-1.5">
-          <CheckCircle2 size={13} /> Signed by {a.signing?.signerName}
+          <CheckCircle2 size={13} /> {a.signing?.method === "link_approval" ? "Approved online by" : "Signed by"} {a.signing?.signerName}
           {a.signing?.otpVerifiedAt ? " · mobile OTP verified" : a.signing?.otpSkippedReason ? ` · OTP skipped (${a.signing.otpSkippedReason})` : ""}
           {a.sent?.emailAt ? ` · emailed to ${a.sent.emailTo}` : ""}{a.sent?.whatsappLinkAt ? " · WhatsApp link shared" : ""}
         </p>
