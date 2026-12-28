@@ -61,7 +61,8 @@ const CAR_IMAGES: Record<string, string> = {
   mpv: "https://images.unsplash.com/photo-1609521263047-f8f205293f24?w=800&auto=format&fit=crop&q=80",
   sedan:
     "https://images.unsplash.com/photo-1560958089-b8a1929cea89?w=800&auto=format&fit=crop&q=80",
-  hero: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=1400&auto=format&fit=crop&q=85",
+  // Our own Land Rover Defender photo (kept in /public so the hero never depends on another site).
+  hero: "/hero-defender.jpg",
 };
 
 interface CarSeoLocationPage {
@@ -857,7 +858,7 @@ export default function HomeClient() {
               <div className="relative rounded-3xl overflow-hidden shadow-[0_40px_120px_rgba(232,84,10,0.15)]">
                 <img
                   src={CAR_IMAGES.hero}
-                  alt="Premium self-drive car"
+                  alt="Land Rover Defender available for self-drive rental"
                   className="w-full h-[520px] object-cover object-center"
                   onError={(e) => {
                     const container = (e.currentTarget as HTMLImageElement)
