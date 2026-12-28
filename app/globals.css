@@ -335,3 +335,19 @@ textarea:focus {
   max-width: 50%;
   margin: 0 0 1rem 1rem;
 }
+
+
+/* Admin sidebar. The sidebar markup was written for a dark background (white text,
+   white/NN tints); on its peach-cream background those are flipped to a warm dark brown.
+   Anything that sits on the orange brand colour carries .keep-white and is left alone.
+   Selectors match a class only at the start of a token (`^=` or after a space), so
+   `hover:bg-white/..` does not leak into the resting state. */
+.sidebar-light :is([class*=" text-white"], [class^="text-white"]):not(.keep-white) { color: #2a170c; }
+.sidebar-light :is([class*=" text-white/1"], [class^="text-white/1"], [class*=" text-white/2"], [class^="text-white/2"], [class*=" text-white/3"], [class^="text-white/3"]):not(.keep-white) { color: rgba(42, 23, 12, 0.7); }
+.sidebar-light .text-white:not(.keep-white) { color: #170b04; }
+.sidebar-light [class*="hover:text-white"]:not(.keep-white):hover { color: #170b04; }
+.sidebar-light button[class*="hover:text-[#EF4444]"]:hover { color: #EF4444; }
+.sidebar-light :is([class*=" bg-white/"], [class^="bg-white/"]) { background-color: rgba(58, 34, 20, 0.05); }
+.sidebar-light [class*="hover:bg-white"]:hover { background-color: rgba(232, 84, 10, 0.1); }
+.sidebar-light :is([class*=" border-white"], [class^="border-white"]) { border-color: rgba(58, 34, 20, 0.12); }
+.sidebar-light [class*="scrollbar-thumb-white"]::-webkit-scrollbar-thumb { background: rgba(58, 34, 20, 0.22); }

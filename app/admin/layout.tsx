@@ -101,6 +101,10 @@ const buildNavGroups = (counts: Record<string, number>): { label: string; items:
   },
 ];
 
+// Sidebar colour: a warm peach-cream that sits well with the brand orange. The text
+// colours for it live under `.sidebar-light` in globals.css.
+const SIDEBAR_BG = { from: "#FFF7F0", to: "#FFE8D8" };
+
 // Extra routes reachable by direct link/URL but not themselves a sidebar
 // entry (e.g. a booking detail page opened from All Bookings) — mapped so
 // the page-access guard below still covers them.
@@ -260,15 +264,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const dayStr = now.toLocaleDateString("en-IN", { weekday: "long" });
 
   const SidebarContent = () => (
-    <div className="flex flex-col h-full" style={{ background: "linear-gradient(180deg, #08080F 0%, #0D0D1A 100%)" }}>
+    <div className="flex flex-col h-full sidebar-light" style={{ background: `linear-gradient(180deg, ${SIDEBAR_BG.from} 0%, ${SIDEBAR_BG.to} 100%)` }}>
       {/* Brand */}
       <div className="px-5 py-5 border-b border-white/[0.06] flex items-center justify-between shrink-0">
         <Link href="/admin/dashboard" className="flex items-center gap-3 group" onClick={() => setSidebarOpen(false)}>
           <div className="relative">
             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E8540A] to-[#FF6B35] flex items-center justify-center shadow-[0_4px_16px_rgba(232,84,10,0.4)]">
-              <span className="text-white font-black text-sm font-syne">VK</span>
+              <span className="text-white keep-white font-black text-sm font-syne">VK</span>
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#10B981] rounded-full border-2 border-[#08080F]" />
+            <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-[#10B981] rounded-full border-2" style={{ borderColor: SIDEBAR_BG.from }} />
           </div>
           <div>
             <p className="text-white font-bold text-sm font-syne leading-none mb-0.5">Veekay Cabs</p>
@@ -318,7 +322,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     className={cn(
                       "flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all group relative",
                       active
-                        ? "bg-gradient-to-r from-[#E8540A] to-[#FF6B35] text-white shadow-[0_4px_20px_rgba(232,84,10,0.3)]"
+                        ? "bg-gradient-to-r from-[#E8540A] to-[#FF6B35] text-white keep-white shadow-[0_4px_20px_rgba(232,84,10,0.3)]"
                         : "text-white/45 hover:text-white hover:bg-white/[0.05]"
                     )}
                   >
@@ -355,10 +359,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </Link>
         <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/[0.04] transition-colors">
           <div className="relative shrink-0">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E8540A] to-[#FF6B35] flex items-center justify-center text-white font-bold text-xs shadow-[0_2px_8px_rgba(232,84,10,0.3)]">
+            <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#E8540A] to-[#FF6B35] flex items-center justify-center text-white keep-white font-bold text-xs shadow-[0_2px_8px_rgba(232,84,10,0.3)]">
               A
             </div>
-            <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#10B981] rounded-full border-2 border-[#08080F]" />
+            <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#10B981] rounded-full border-2" style={{ borderColor: SIDEBAR_BG.from }} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-white text-xs font-semibold truncate">{adminUser?.name || "Admin"}</p>
