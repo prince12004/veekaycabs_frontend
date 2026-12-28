@@ -22,6 +22,7 @@ import { isSuperAdmin } from "@/lib/adminPermissions";
 import BookedBySelect from "@/components/admin/BookedBySelect";
 import BookingLossesCard from "@/components/admin/BookingLossesCard";
 import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
+import AgreementCard from "@/components/admin/AgreementCard";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface MediaRecord { _id: string; type: string; urls: string[]; notes: string; uploadedAt: string; }
@@ -119,6 +120,7 @@ export default function BookingDetailPage() {
 
   // Vehicle verification
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [agreementState, setAgreementState] = useState<{ applicable: boolean; status?: string } | null>(null);
   const [carReceived, setCarReceived] = useState(false);
   const [carReturned, setCarReturned] = useState(false);
   const [pickupCondition, setPickupCondition] = useState<Record<string, any>>({ fuel: 100, odometer: "", challan: false, damage: "", extras: "", tyres: "Good", ac: true, documents: true });
@@ -276,6 +278,10 @@ export default function BookingDetailPage() {
   // ── Handlers ────────────────────────────────────────────────────────────────
   const handleStatusChange = async (status: string) => {
     if (!rawBooking) return;
+    // Handover = status "active". Warn (not block) if the rental agreement is not signed yet.
+    if (status === "active" && agreementState?.applicable && agreementState.status !== "signed" && agreementState.status !== "completed") {
+      if (!confirm("The rental agreement is not signed yet. Hand over the car without it?")) return;
+    }
     setUpdatingStatus(true);
     try {
       const { data } = await bookingsApi.updateStatus(rawBooking._id, { status });
@@ -981,6 +987,8 @@ export default function BookingDetailPage() {
         </div>
 
         <CustomerRiskBanner userId={rawBooking.userId?._id} />
+
+        <AgreementCard bookingId={rawBooking._id} onChange={setAgreementState} />
 
         {/* ── Tabs ───────────────────────────────────────────────────────────── */}
         <div className="flex gap-1 bg-white border border-[#E4E5EF] p-1.5 rounded-2xl flex-wrap">

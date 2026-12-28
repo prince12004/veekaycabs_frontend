@@ -142,6 +142,25 @@ export const bookingsApi = {
   },
 };
 
+export const agreementsApi = {
+  forBooking: (bookingId: string) => adminApi.get(`/api/admin/agreements/booking/${bookingId}`),
+  pdf: (id: string) => adminApi.get(`/api/admin/agreements/${id}/pdf`, { responseType: "blob" }),
+  sendOtp: (id: string) => adminApi.post(`/api/admin/agreements/${id}/otp`),
+  sign: (id: string, data: { signature: string; consent: boolean; otp?: string; skipOtpReason?: string }) =>
+    adminApi.post(`/api/admin/agreements/${id}/sign`, data),
+  email: (id: string, to?: string) => adminApi.post(`/api/admin/agreements/${id}/email`, to ? { to } : {}),
+  shareLink: (id: string) => adminApi.post(`/api/admin/agreements/${id}/share-link`),
+  lookupCustomer: (mobile: string) => adminApi.get("/api/admin/agreements/customer", { params: { mobile } }),
+  ensureCustomer: (mobile: string, name?: string) => adminApi.post("/api/admin/agreements/customer", { mobile, name }),
+  uploadDocument: (userId: string, docType: string, side: string, file: File) => {
+    const fd = new FormData();
+    fd.append("docType", docType);
+    fd.append("side", side);
+    fd.append("file", file);
+    return adminApi.post(`/api/admin/agreements/customer/${userId}/document`, fd, { headers: { "Content-Type": "multipart/form-data" } });
+  },
+};
+
 export const adminAdminsAPI = {
   getAll: () => adminApi.get("/api/admin/admins"),
   create: (data: { name: string; email: string; password: string }) =>

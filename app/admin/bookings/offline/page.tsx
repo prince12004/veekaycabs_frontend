@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   Plus, Search, Download, Eye, QrCode, FileText, Phone,
-  ChevronLeft, ChevronRight, X, IndianRupee, Calendar,
+  ChevronLeft, ChevronRight, X, IndianRupee, 
   Car, User, MapPin, Clock, Printer, Loader2, RefreshCw,
   Pencil, Check, Trash2, Truck, Percent, Upload,
 } from "lucide-react";
@@ -14,6 +14,8 @@ import Link from "next/link";
 import { isSuperAdmin } from "@/lib/adminPermissions";
 import BookedBySelect from "@/components/admin/BookedBySelect";
 import CustomerRiskBanner from "@/components/admin/CustomerRiskBanner";
+import CustomerDocsSection from "@/components/admin/CustomerDocsSection";
+import AdminDateTimePicker from "@/components/admin/AdminDateTimePicker";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface BookingRow {
@@ -256,13 +258,11 @@ function EditModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-semibold text-[#4A4A6A] mb-1.5">Pickup Date & Time</label>
-              <input type="datetime-local" value={form.startTime} onChange={e => setForm(f => ({ ...f, startTime: e.target.value }))}
-                className={inputCls} />
+              <AdminDateTimePicker value={form.startTime} onChange={v => setForm(f => ({ ...f, startTime: v }))} />
             </div>
             <div>
               <label className="block text-xs font-semibold text-[#4A4A6A] mb-1.5">Return Date & Time</label>
-              <input type="datetime-local" value={form.endTime} onChange={e => setForm(f => ({ ...f, endTime: e.target.value }))}
-                className={inputCls} />
+              <AdminDateTimePicker value={form.endTime} min={form.startTime || undefined} onChange={v => setForm(f => ({ ...f, endTime: v }))} />
             </div>
           </div>
 
@@ -480,8 +480,13 @@ export default function OfflineBookingsPage() {
   }, [form.doorstepDelivery, form.carId, cars]);
 
   // ── Create offline booking ─────────────────────────────────────────────────
+  const [kyc, setKyc] = useState<{ ready: boolean; userId?: string }>({ ready: false });
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!kyc.ready) {
+      toast.error("Add the customer's Aadhaar (front and back) and Driving Licence (front) first");
+      return;
+    }
     if (!form.carId || !form.startTime || !form.endTime || !form.mobile) {
       toast.error("Car, mobile, pickup & return date are required");
       return;
@@ -501,6 +506,7 @@ export default function OfflineBookingsPage() {
         if (value !== undefined && value !== null && value !== "") fd.append(key, String(value));
       };
       append("mobile", form.mobile);
+      append("userId", kyc.userId);
       append("name", form.name || `Walk-in ${form.mobile.slice(-4)}`);
       append("bookedBy", form.bookedBy);
       append("carId", form.carId);
@@ -706,6 +712,7 @@ export default function OfflineBookingsPage() {
                   </div>
                   <div className="mt-2"><CustomerRiskBanner mobile={form.mobile} /></div>
                 </div>
+                <div className="sm:col-span-2"><CustomerDocsSection mobile={form.mobile} name={form.name} onState={setKyc} /></div>
                 <div>
                   <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Team Member</label>
                   <div className="relative">
@@ -746,15 +753,15 @@ export default function OfflineBookingsPage() {
                 <div>
                   <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Pickup Date & Time <span className="text-red-500">*</span></label>
                   <div className="relative">
-                    <Calendar size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
-                    <input type="datetime-local" value={form.startTime} onChange={update("startTime")} required className={inputCls + " pl-9"} />
+                    <AdminDateTimePicker value={form.startTime} onChange={v => setForm(f => ({ ...f, startTime: v, endTime: f.endTime && v && f.endTime < v ? "" : f.endTime }))} placeholder="Select pickup" />
                   </div>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#4A4A6A] uppercase tracking-wider mb-1.5">Return Date & Time <span className="text-red-500">*</span></label>
                   <div className="relative">
-                    <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
-                    <input type="datetime-local" value={form.endTime} onChange={update("endTime")} required className={inputCls + " pl-9"} />
+                    <AdminDateTimePicker value={form.endTime} min={form.startTime || undefined} icon={<Clock size={14} />} placeholder="Select return"
+                      shortcuts={[{ label: "+6 hours", hours: 6 }, { label: "+12 hours", hours: 12 }, { label: "+1 day", hours: 24 }, { label: "+2 days", hours: 48 }, { label: "+1 week", hours: 168 }]}
+                      onChange={v => setForm(f => ({ ...f, endTime: v }))} />
                   </div>
                 </div>
               </div>
