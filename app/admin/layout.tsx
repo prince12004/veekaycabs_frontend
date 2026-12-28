@@ -9,7 +9,7 @@ import {
   MapPin, MessageSquare, LogOut, Menu, X,
   Plus, List, Info, Share2, Globe, Bell, Search,
   ChevronRight, Activity, ExternalLink, ShieldCheck, Wrench, ArrowLeftRight, FileText, UsersRound,
-  TrendingDown, ClipboardList, HandCoins, Umbrella, Bus,
+  TrendingDown, ClipboardList, HandCoins, Umbrella, Bus, Ban,
   type LucideIcon
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -64,6 +64,7 @@ const buildNavGroups = (counts: Record<string, number>): { label: string; items:
       { href: "/admin/losses", label: "Loss Dashboard", icon: TrendingDown, badge: null, permKey: "lossManagement" },
       { href: "/admin/losses/register", label: "Loss Register", icon: ClipboardList, badge: null, permKey: "lossManagement" },
       { href: "/admin/losses/recovery", label: "Recovery Queue", icon: HandCoins, badge: counts.recoveryQueue || null, permKey: "lossManagement" },
+      { href: "/admin/losses/written-off", label: "Lost / Written-Off", icon: Ban, badge: null, permKey: "lossManagement" },
       { href: "/admin/losses/claims", label: "Insurance Claims", icon: Umbrella, badge: null, permKey: "lossManagement" },
     ],
   },

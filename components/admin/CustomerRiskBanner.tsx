@@ -11,6 +11,7 @@ import { rupees } from "@/lib/losses";
 interface Risk {
   outstanding: number;
   openCount: number;
+  writtenOff?: number;
   chargebackCount?: number;
   chargebackCost?: number;
 }
@@ -41,7 +42,8 @@ export default function CustomerRiskBanner({ userId, mobile }: { userId?: string
   }, [userId, digits]);
 
   const chargebacks = risk?.chargebackCount || 0;
-  if (!risk || (risk.outstanding <= 0 && chargebacks <= 0)) return null;
+  const lost = risk?.writtenOff || 0;
+  if (!risk || (risk.outstanding <= 0 && chargebacks <= 0 && lost <= 0)) return null;
   const id = userId || user?._id;
   const owes = risk.outstanding > 0;
 
@@ -72,6 +74,11 @@ export default function CustomerRiskBanner({ userId, mobile }: { userId?: string
               Unrecovered on {plural(risk.openCount, "loss record")} (damage, challans or dues from earlier bookings).
             </p>
           </>
+        )}
+        {lost > 0 && (
+          <p className={owes ? "text-xs text-[#7F1D1D] mt-1" : "font-bold text-[#B91C1C]"}>
+            {owes ? "Also " : `${user?.name || "This customer"} has `}{rupees(lost)} written off as lost from earlier bookings.
+          </p>
         )}
         {chargebacks > 0 && (
           <p className={owes ? "text-xs text-[#7F1D1D] mt-1" : "font-bold text-[#B91C1C]"}>

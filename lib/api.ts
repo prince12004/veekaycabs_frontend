@@ -372,6 +372,10 @@ export const lossesApi = {
   exportCsv: (params?: Record<string, string>) =>
     adminApi.get("/api/admin/losses/export", { params, responseType: "blob" }),
   recoveryQueue: (params?: Record<string, string>) => adminApi.get("/api/admin/losses/recovery-queue", { params }),
+  recoverySummary: () => adminApi.get("/api/admin/losses/recovery-summary"),
+  // Super admin only: mark everything these customers owe as lost, or take it back.
+  bulkWriteOff: (userIds: string[], reason: string) => adminApi.post("/api/admin/losses/recovery/write-off", { userIds, reason }),
+  bulkRestore: (userIds: string[]) => adminApi.post("/api/admin/losses/recovery/restore", { userIds }),
   get: (id: string) => adminApi.get(`/api/admin/losses/${id}`),
   create: (formData: FormData) =>
     adminApi.post("/api/admin/losses", formData, { headers: { "Content-Type": "multipart/form-data" } }),

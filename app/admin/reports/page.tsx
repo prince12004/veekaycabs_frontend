@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { TrendingUp, Calendar, BarChart2, XCircle, Loader2, Wallet, IndianRupee, Check, Eye, Search, ChevronLeft, ChevronRight, Download } from "lucide-react";
+import { TrendingUp, Calendar, BarChart2, XCircle, Loader2, Wallet, IndianRupee, Check, Eye, Search, ChevronLeft, ChevronRight, Download, Link as LinkIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import {
   AreaChart,
@@ -19,6 +19,9 @@ import {
 import { adminReportsApi, bookingsApi, adminTempoBookingsAPI } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import DatePicker from "@/components/ui/DatePicker";
+import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
+import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
+import { canAdd, canEdit } from "@/lib/adminPermissions";
 
 interface RevenuePoint { _id: string; totalRevenue: number; collectedRevenue: number; bookingCount: number; avgBookingValue: number }
 interface CityRow { cityName: string; totalRevenue: number; bookingCount: number }
@@ -95,6 +98,26 @@ const downloadCsv = (filename: string, headers: string[], rows: (string | number
 
 const settlementRowsToCsv = (rows: SettlementRow[]) =>
   rows.map(r => [r.bookingCode, r.customer, r.mobile, r.car, r.regNo, r.closed ? "Closed" : r.status, r.amount, r.bookedBy]);
+// WhatsApp message to the customer for the money still due on a booking.
+// Null when the account has no real mobile number (e.g. a Google sign-in).
+const dueReminderLink = (r: SettlementRow) => {
+  if (r.mobile.startsWith("google_")) return null;
+  const digits = r.mobile.replace(/\D/g, "");
+  if (digits.length < 10) return null;
+  const phone = digits.length === 10 ? `91${digits}` : digits;
+  const text = [
+    `Hello ${r.customer},`,
+    "",
+    `This is a reminder from Veekay Cabs. Rs. ${r.amount.toLocaleString("en-IN")} is pending for your booking #${r.bookingCode}${r.car ? ` (${r.car})` : ""}.`,
+    "",
+    "Please pay it at the earliest. If you have already paid, please ignore this message.",
+    "",
+    "Thank you,",
+    "Veekay Cabs",
+  ].join("\n");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+};
+
 const SETTLEMENT_CSV_HEADERS = ["Booking ID", "Customer", "Mobile", "Car", "Reg. No.", "Status", "Amount (Rs.)", "Booked By"];
 
 function AdminReportsPageInner() {
@@ -121,6 +144,8 @@ function AdminReportsPageInner() {
   const [markingRefundId, setMarkingRefundId] = useState<string | null>(null);
   const [settlementStatusFilter, setSettlementStatusFilter] = useState<"all" | "pending" | "confirmed" | "active" | "completed" | "cancelled" | "closed">("all");
   const [settlementSearch, setSettlementSearch] = useState("");
+  const [linkFor, setLinkFor] = useState<string | null>(null);
+  const canLink = canAdd("paymentLinks") || canEdit("lossManagement");
   const [collectionPage, setCollectionPage] = useState(1);
   const [refundsPage, setRefundsPage] = useState(1);
   const collectionSectionRef = useRef<HTMLDivElement>(null);
@@ -541,10 +566,24 @@ function AdminReportsPageInner() {
                             </td>
                             <td className="px-4 py-3 font-bold text-[#E8540A] text-sm whitespace-nowrap">Rs. {r.amount.toLocaleString("en-IN")}</td>
                             <td className="px-4 py-3">
-                              <Link href={r.kind === "tempo" ? `/admin/tempo-admin/bookings/${r.bookingId}` : `/admin/bookings/${r.bookingId}`} title="View Booking"
-                                className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
-                                <Eye size={13} />
-                              </Link>
+                              <div className="flex items-center gap-1.5">
+                                {dueReminderLink(r) && (
+                                  <a href={dueReminderLink(r)!} target="_blank" rel="noopener noreferrer" title="Send WhatsApp reminder for the amount due"
+                                    className="w-8 h-8 rounded-lg bg-[#E7F9EE] text-[#25D366] hover:bg-[#25D366] hover:text-white transition-colors flex items-center justify-center">
+                                    <WhatsAppIcon size={16} />
+                                  </a>
+                                )}
+                                {canLink && (
+                                  <button type="button" onClick={() => setLinkFor(r.bookingCode)} title="Send a Razorpay payment link for the amount due"
+                                    className="w-8 h-8 rounded-lg bg-[#E0E7FF] text-[#3730A3] hover:bg-[#3730A3] hover:text-white transition-colors flex items-center justify-center">
+                                    <LinkIcon size={13} />
+                                  </button>
+                                )}
+                                <Link href={r.kind === "tempo" ? `/admin/tempo-admin/bookings/${r.bookingId}` : `/admin/bookings/${r.bookingId}`} title="View Booking — record a payment here"
+                                  className="w-8 h-8 rounded-lg bg-[#DBEAFE] text-[#1E40AF] hover:bg-[#1E40AF] hover:text-white transition-colors flex items-center justify-center">
+                                  <Eye size={13} />
+                                </Link>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -552,6 +591,7 @@ function AdminReportsPageInner() {
                     </table>
                   </div>
                 )}
+                {linkFor && <PaymentLinkModal bookingCode={linkFor} onClose={() => setLinkFor(null)} />}
                 {collectionPages > 1 && (
                   <div className="flex items-center justify-between px-5 py-3 border-t border-[#E4E5EF]">
                     <p className="text-[#9090A8] text-xs">Page {collectionPage} of {collectionPages}</p>
