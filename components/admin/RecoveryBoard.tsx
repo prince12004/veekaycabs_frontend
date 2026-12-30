@@ -33,6 +33,8 @@ interface CustomerRow {
 const daysColor = (days: number) => (days > 60 ? "#B91C1C" : days > 30 ? "#B45309" : "#4A4A6A");
 const remindedCount = (r: LossRecord) => r.reminders?.filter((m) => m.to !== "booked_by").length ?? 0;
 const unique = (values: (string | undefined)[]) => Array.from(new Set(values.filter(Boolean))) as string[];
+// Team members the customer's bookings were made under ("Booked By").
+const bookedByOf = (items: LossRecord[]) => unique(items.map((r) => r.bookedBy?.name?.trim()));
 // "Challan / Fine × 3, Damage"
 const typeSummary = (items: LossRecord[]) =>
   unique(items.map((r) => r.type)).map((t) => {
@@ -162,12 +164,12 @@ export default function RecoveryBoard({ view }: { view: RecoveryView }) {
   };
 
   const filtered = !!(query || type || age);
-  const colSpan = 7 + (canSelect ? 1 : 0);
+  const colSpan = 8 + (canSelect ? 1 : 0);
   const heads = pending
-    ? ["Customer", "Losses", "Vehicle / Booking", copy.dateHead, "Days Open", copy.amountHead, ""]
+    ? ["Customer", "Losses", "Vehicle / Booking", "Booked By", copy.dateHead, "Days Open", copy.amountHead, ""]
     : view === "collected"
-      ? ["Customer", "Losses", "Vehicle / Booking", copy.dateHead, "", copy.amountHead, ""]
-      : ["Customer", "Losses", "Vehicle / Booking", copy.dateHead, "Reason", copy.amountHead, ""];
+      ? ["Customer", "Losses", "Vehicle / Booking", "Booked By", copy.dateHead, "", copy.amountHead, ""]
+      : ["Customer", "Losses", "Vehicle / Booking", "Booked By", copy.dateHead, "Reason", copy.amountHead, ""];
 
   return (
     <div className="p-6 space-y-5">
@@ -213,7 +215,7 @@ export default function RecoveryBoard({ view }: { view: RecoveryView }) {
       <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4">
         <div className="relative">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer name, mobile, vehicle number, booking ID, loss ID, challan number..."
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer, mobile, vehicle, booking ID, booked by, loss ID, challan number..."
             className="w-full pl-9 pr-9 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
           {search && (
             <button onClick={() => setSearch("")} title="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9090A8] hover:text-[#4A4A6A]">
@@ -310,6 +312,7 @@ export default function RecoveryBoard({ view }: { view: RecoveryView }) {
                   const toCheck = pending ? items.filter(needsMatchCheck).length : 0;
                   const vehicles = unique(items.map((r) => vehicleOf(r)?.registrationNo));
                   const bookings = unique(items.map((r) => bookingOf(r)?.bookingId));
+                  const staff = bookedByOf(items);
                   const why = reasonOf(items);
                   return (
                     <Fragment key={c._id}>
@@ -334,6 +337,10 @@ export default function RecoveryBoard({ view }: { view: RecoveryView }) {
                         <td className="px-4 py-3.5">
                           <p className="text-sm text-[#0F0F1A]">{vehicles[0] ?? "—"}{vehicles.length > 1 ? ` +${vehicles.length - 1}` : ""}</p>
                           <p className="text-xs text-[#9090A8]">{bookings[0] ? `#${bookings[0]}${bookings.length > 1 ? ` +${bookings.length - 1}` : ""}` : "No booking"}</p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <p className="text-sm text-[#0F0F1A] whitespace-nowrap">{staff[0] ?? "—"}{staff.length > 1 ? ` +${staff.length - 1}` : ""}</p>
+                          {staff.length > 1 && <p className="text-[11px] text-[#9090A8]" title={staff.join(", ")}>{staff.slice(1).join(", ")}</p>}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(pending ? c.oldest : (c.last ?? ""))}</td>
                         {pending ? (
@@ -379,6 +386,7 @@ export default function RecoveryBoard({ view }: { view: RecoveryView }) {
                                     <div className="w-36">
                                       <p className="text-xs text-[#0F0F1A]">{vehicleOf(r)?.registrationNo ?? "—"}</p>
                                       <p className="text-[11px] text-[#9090A8]">{bookingOf(r) ? `#${bookingOf(r)!.bookingId}` : "No booking"}</p>
+                                      {r.bookedBy?.name && <p className="text-[11px] text-[#4A4A6A]">Booked by {r.bookedBy.name}</p>}
                                     </div>
                                     <div className="w-28">
                                       <p className="text-xs text-[#4A4A6A] whitespace-nowrap">{fmtDate(r.incidentDate)}</p>
