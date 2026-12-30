@@ -46,6 +46,7 @@ interface SettlementRow {
   status: string;
   closed: boolean;
   amount: number;
+  writtenOff?: number;
   bookedBy: string;
 }
 interface StatusCounts { pending: number; confirmed: number; active: number; completed: number; cancelled: number }
@@ -56,6 +57,8 @@ interface SettlementsData {
   pendingRefunds: SettlementRow[];
   totalPendingCollection: number;
   totalPendingRefunds: number;
+  totalWrittenOff?: number;
+  writtenOffCount?: number;
 }
 interface RevenueData {
   summary: { totalRevenue: number; collectedRevenue: number; bookingCount: number; avgBookingValue: number };
@@ -509,6 +512,12 @@ function AdminReportsPageInner() {
               <p className="text-[#9090A8] text-xs font-semibold uppercase tracking-wider">Pending Refunds — {settlements?.pendingRefunds.length || 0} booking{settlements?.pendingRefunds.length !== 1 ? "s" : ""}</p>
             </button>
           </div>
+          {!!settlements?.totalWrittenOff && (
+            <p className="text-xs text-[#4A4A6A] bg-white border border-[#E4E5EF] rounded-xl px-4 py-2.5">
+              <b>Rs. {settlements.totalWrittenOff.toLocaleString("en-IN")}</b> across {settlements.writtenOffCount} booking{settlements.writtenOffCount === 1 ? "" : "s"} was written off in the Recovery Queue and is <b>not counted</b> in Pending Collection.{" "}
+              <a href="/admin/losses/recovery" className="text-[#E8540A] font-semibold hover:underline">View Lost / Written-Off</a>
+            </p>
+          )}
 
           {settlementsLoading ? (
             <div className="flex items-center justify-center gap-3 py-16 text-[#9090A8] bg-white rounded-2xl border border-[#E4E5EF]">
@@ -564,7 +573,10 @@ function AdminReportsPageInner() {
                                 {r.closed ? "Closed" : r.status}
                               </span>
                             </td>
-                            <td className="px-4 py-3 font-bold text-[#E8540A] text-sm whitespace-nowrap">Rs. {r.amount.toLocaleString("en-IN")}</td>
+                            <td className="px-4 py-3 font-bold text-[#E8540A] text-sm whitespace-nowrap">
+                              Rs. {r.amount.toLocaleString("en-IN")}
+                              {!!r.writtenOff && <span className="block text-[10px] font-semibold text-[#9090A8]">Rs. {r.writtenOff.toLocaleString("en-IN")} written off</span>}
+                            </td>
                             <td className="px-4 py-3">
                               <div className="flex items-center gap-1.5">
                                 {dueReminderLink(r) && (
