@@ -45,13 +45,13 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const reasonOf = (items: LossRecord[]) => items.find((r) => r.writeOff?.reason)?.writeOff?.reason ?? "";
 const writerOf = (r: LossRecord) => (typeof r.writeOff?.by === "object" ? r.writeOff.by?.name : "") || "";
 
-const COPY: Record<RecoveryView, { title: string; amountHead: string; dateHead: string; empty: string; emptyHint: string }> = {
+const COPY: Record<Exclude<RecoveryView, "bookings">, { title: string; amountHead: string; dateHead: string; empty: string; emptyHint: string }> = {
   pending: { title: "Recovery Queue", amountHead: "Total Outstanding", dateHead: "Oldest Incident", empty: "Nothing to recover", emptyHint: "Every customer-owed loss is either recovered or written off" },
   collected: { title: "Recovery Queue", amountHead: "Total Collected", dateHead: "Last Payment", empty: "Nothing collected yet", emptyHint: "Items appear here once the customer has paid them in full" },
   lost: { title: "Lost / Written-Off", amountHead: "Written Off", dateHead: "Written Off On", empty: "No lost accounts", emptyHint: "Customers you mark as lost in the Recovery Queue show up here" },
 };
 
-export default function RecoveryBoard({ view }: { view: RecoveryView }) {
+export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "bookings"> }) {
   const router = useRouter();
   const sp = useSearchParams();
   const copy = COPY[view];

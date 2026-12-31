@@ -123,8 +123,8 @@ export default function BookingDetailPage() {
   const [agreementState, setAgreementState] = useState<{ applicable: boolean; status?: string } | null>(null);
   const [carReceived, setCarReceived] = useState(false);
   const [carReturned, setCarReturned] = useState(false);
-  const [pickupCondition, setPickupCondition] = useState<Record<string, any>>({ fuel: 100, odometer: "", challan: false, damage: "", extras: "", tyres: "Good", ac: true, documents: true });
-  const [returnCondition, setReturnCondition] = useState<Record<string, any>>({ fuel: 100, odometer: "", challan: false, damage: "", extras: "", tyres: "", ac: true, documents: true });
+  const [pickupCondition, setPickupCondition] = useState<Record<string, any>>({ fuel: null, odometer: "", challan: null, damage: "", extras: "", tyres: "Good", ac: true, documents: true });
+  const [returnCondition, setReturnCondition] = useState<Record<string, any>>({ fuel: null, odometer: "", challan: null, damage: "", extras: "", tyres: "", ac: true, documents: true });
   const [savingVerification, setSavingVerification] = useState(false);
   const [showPickupChecklist, setShowPickupChecklist] = useState(false);
   const [showReturnChecklist, setShowReturnChecklist] = useState(false);
@@ -887,6 +887,26 @@ export default function BookingDetailPage() {
   const pickupSaved = savedMedia.filter((m) => m.type === "pickup_photos");
   const returnSaved = savedMedia.filter((m) => m.type === "return_photos");
 
+  // Fuel level, odometer, challan Yes/No and a handover video are compulsory
+  // at both pickup and return. The server enforces the same rules.
+  const missingFor = (stage: "pickup" | "return"): string[] => {
+    const c = stage === "pickup" ? pickupCondition : returnCondition;
+    const saved = stage === "pickup" ? pickupSaved : returnSaved;
+    const picked = stage === "pickup" ? pickupFiles : returnFiles;
+    const out: string[] = [];
+    if (c.fuel === null || c.fuel === undefined) out.push("Fuel Level");
+    const odo = String(c.odometer ?? "").trim();
+    if (odo === "" || !Number.isFinite(Number(odo)) || Number(odo) < 0) out.push("Odometer (km)");
+    else if (stage === "return" && rawBooking?.odometerStart != null && Number(odo) < rawBooking.odometerStart)
+      out.push(`Odometer (cannot be below pickup ${rawBooking.odometerStart} km)`);
+    if (typeof c.challan !== "boolean") out.push(stage === "pickup" ? "Pending Challan" : "New Challan");
+    if (!saved.some((m) => m.urls.some(isVideoUrl))) {
+      const name = stage === "pickup" ? "Handover Video" : "Return Video";
+      out.push(picked.length ? `${name} (selected, click Upload)` : name);
+    }
+    return out;
+  };
+
   const tabs = [
     { key: "overview", label: "Overview" },
     { key: "vehicle", label: "Vehicle Verification" },
@@ -1110,18 +1130,19 @@ export default function BookingDetailPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="col-span-2 sm:col-span-1">
                       <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5"><Fuel size={13} className="text-[#9090A8]" /> Fuel Level</span>
-                        <span className="text-[#E8540A] font-bold">{pickupCondition.fuel}%</span>
+                        <span className="flex items-center gap-1.5"><Fuel size={13} className="text-[#9090A8]" /> Fuel Level <span className="text-red-500">*</span></span>
+                        <span className={cn("font-bold", pickupCondition.fuel == null ? "text-red-500" : "text-[#E8540A]")}>{pickupCondition.fuel == null ? "Not set" : `${pickupCondition.fuel}%`}</span>
                       </label>
-                      <input type="range" min={0} max={100} step={5} value={pickupCondition.fuel}
+                      <input type="range" min={0} max={100} step={5} value={pickupCondition.fuel ?? 50}
                         onChange={e => setPickupCondition(p => ({ ...p, fuel: Number(e.target.value) }))}
+                        onPointerUp={e => setPickupCondition(p => ({ ...p, fuel: Number((e.target as HTMLInputElement).value) }))}
                         className="w-full accent-[#E8540A] mt-2.5" />
                     </div>
                     {[
                       { label: "Odometer (km)", field: "odometer" as const, placeholder: "e.g. 48200", icon: Gauge },
                     ].map(({ label, field, icon: Icon, placeholder }) => (
                       <div key={field} className="col-span-2 sm:col-span-1">
-                        <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">{label}</label>
+                        <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">{label} <span className="text-red-500">*</span></label>
                         <div className="relative">
                           <Icon size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
                           <input value={pickupCondition[field]} onChange={e => setPickupCondition(p => ({ ...p, [field]: e.target.value }))}
@@ -1137,7 +1158,7 @@ export default function BookingDetailPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">Pending Challan</label>
+                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">Pending Challan <span className="text-red-500">*</span></label>
                       <div className="flex gap-3 mt-2">
                         {[true, false].map(v => (
                           <button key={String(v)} onClick={() => setPickupCondition(p => ({ ...p, challan: v }))}
@@ -1174,8 +1195,8 @@ export default function BookingDetailPage() {
 
                   {/* Pickup Video Upload → Cloudinary */}
                   <div>
-                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Handover Video Evidence (saved to Cloud)</label>
-                    <p className="text-xs text-[#9090A8] mb-2">Upload video/photos before handing over the car.</p>
+                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Handover Video Evidence (saved to Cloud) <span className="text-red-500">*</span></label>
+                    <p className="text-xs text-[#9090A8] mb-2">A video is required before handing over the car (photos are optional extras).</p>
                     <input ref={pickupInputRef} type="file" multiple accept="video/*,image/*" className="hidden"
                       onChange={e => {
                         const files = e.target.files ? Array.from(e.target.files) : [];
@@ -1221,6 +1242,11 @@ export default function BookingDetailPage() {
                     )}
                   </div>
 
+                  {missingFor("pickup").length > 0 && (
+                    <p className="text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
+                      Required before handing over: {missingFor("pickup").join(", ")}
+                    </p>
+                  )}
                   <button onClick={async () => {
                     if (!rawBooking) return;
                     setSavingVerification(true);
@@ -1229,13 +1255,13 @@ export default function BookingDetailPage() {
                       setRawBooking(data.data);
                       setCarReceived(true);
                       toast.success("Car marked as handed over");
-                    } catch {
-                      toast.error("Failed to save pickup verification");
+                    } catch (e: any) {
+                      toast.error(e?.response?.data?.message || "Failed to save pickup verification");
                     } finally {
                       setSavingVerification(false);
                     }
-                  }} disabled={savingVerification}
-                    className="flex items-center gap-2 btn-gradient px-6 py-3 rounded-xl text-white font-bold text-sm disabled:opacity-60">
+                  }} disabled={savingVerification || missingFor("pickup").length > 0}
+                    className="flex items-center gap-2 btn-gradient px-6 py-3 rounded-xl text-white font-bold text-sm disabled:opacity-60 disabled:cursor-not-allowed">
                     {savingVerification ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />} Mark Car Handed Over
                   </button>
                 </div>
@@ -1300,15 +1326,16 @@ export default function BookingDetailPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     <div className="col-span-2 sm:col-span-1">
                       <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5"><Fuel size={13} className="text-[#9090A8]" /> Fuel Level on Return</span>
-                        <span className="text-[#E8540A] font-bold">{returnCondition.fuel}%</span>
+                        <span className="flex items-center gap-1.5"><Fuel size={13} className="text-[#9090A8]" /> Fuel Level on Return <span className="text-red-500">*</span></span>
+                        <span className={cn("font-bold", returnCondition.fuel == null ? "text-red-500" : "text-[#E8540A]")}>{returnCondition.fuel == null ? "Not set" : `${returnCondition.fuel}%`}</span>
                       </label>
-                      <input type="range" min={0} max={100} step={5} value={returnCondition.fuel}
+                      <input type="range" min={0} max={100} step={5} value={returnCondition.fuel ?? 50}
                         onChange={e => setReturnCondition(p => ({ ...p, fuel: Number(e.target.value) }))}
+                        onPointerUp={e => setReturnCondition(p => ({ ...p, fuel: Number((e.target as HTMLInputElement).value) }))}
                         className="w-full accent-[#E8540A] mt-2.5" />
                     </div>
                     <div className="col-span-2 sm:col-span-1">
-                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">Odometer on Return</label>
+                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">Odometer on Return <span className="text-red-500">*</span></label>
                       <div className="relative">
                         <Gauge size={13} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
                         <input value={returnCondition.odometer} onChange={e => setReturnCondition(p => ({ ...p, odometer: e.target.value }))} placeholder="e.g. 48900"
@@ -1323,7 +1350,7 @@ export default function BookingDetailPage() {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">New Challan</label>
+                      <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 block">New Challan <span className="text-red-500">*</span></label>
                       <div className="flex gap-2 mt-1">
                         {[true, false].map(v => (
                           <button key={String(v)} onClick={() => setReturnCondition(p => ({ ...p, challan: v }))}
@@ -1362,8 +1389,8 @@ export default function BookingDetailPage() {
 
                   {/* Return Video Upload → Cloudinary */}
                   <div>
-                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Return Video Evidence (saved to Cloud)</label>
-                    <p className="text-xs text-[#9090A8] mb-2">Upload video/photos after car is returned — used for dent comparison.</p>
+                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Return Video Evidence (saved to Cloud) <span className="text-red-500">*</span></label>
+                    <p className="text-xs text-[#9090A8] mb-2">A video is required when the car is returned — also used for dent comparison (photos are optional extras).</p>
                     <input ref={returnInputRef} type="file" multiple accept="video/*,image/*" className="hidden"
                       onChange={e => {
                         const files = e.target.files ? Array.from(e.target.files) : [];
@@ -1502,6 +1529,11 @@ export default function BookingDetailPage() {
                     </div>
                   )}
 
+                  {missingFor("return").length > 0 && (
+                    <p className="text-xs font-semibold text-[#B91C1C] bg-[#FEF2F2] border border-[#FECACA] rounded-lg px-3 py-2">
+                      Required before marking returned: {missingFor("return").join(", ")}
+                    </p>
+                  )}
                   <div className="flex gap-3 flex-wrap">
                     <button onClick={async () => {
                       if (!rawBooking) return;
@@ -1511,13 +1543,13 @@ export default function BookingDetailPage() {
                         setRawBooking(data.data);
                         setCarReturned(true);
                         toast.success("Car marked as returned");
-                      } catch {
-                        toast.error("Failed to save return verification");
+                      } catch (e: any) {
+                        toast.error(e?.response?.data?.message || "Failed to save return verification");
                       } finally {
                         setSavingVerification(false);
                       }
-                    }} disabled={savingVerification}
-                      className="flex items-center gap-2 btn-gradient px-6 py-3 rounded-xl text-white font-bold text-sm disabled:opacity-60">
+                    }} disabled={savingVerification || missingFor("return").length > 0}
+                      className="flex items-center gap-2 btn-gradient px-6 py-3 rounded-xl text-white font-bold text-sm disabled:opacity-60 disabled:cursor-not-allowed">
                       {savingVerification ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle size={16} />} Mark Car Returned
                     </button>
                     {carReturned && !isClosed && (
