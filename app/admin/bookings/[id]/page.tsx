@@ -887,8 +887,8 @@ export default function BookingDetailPage() {
   const pickupSaved = savedMedia.filter((m) => m.type === "pickup_photos");
   const returnSaved = savedMedia.filter((m) => m.type === "return_photos");
 
-  // Fuel level, odometer, challan Yes/No and a handover video are compulsory
-  // at both pickup and return. The server enforces the same rules.
+  // Fuel level, odometer, challan Yes/No and handover photos are compulsory
+  // at both pickup and return (a video is optional). The server enforces the same rules.
   const missingFor = (stage: "pickup" | "return"): string[] => {
     const c = stage === "pickup" ? pickupCondition : returnCondition;
     const saved = stage === "pickup" ? pickupSaved : returnSaved;
@@ -900,8 +900,8 @@ export default function BookingDetailPage() {
     else if (stage === "return" && rawBooking?.odometerStart != null && Number(odo) < rawBooking.odometerStart)
       out.push(`Odometer (cannot be below pickup ${rawBooking.odometerStart} km)`);
     if (typeof c.challan !== "boolean") out.push(stage === "pickup" ? "Pending Challan" : "New Challan");
-    if (!saved.some((m) => m.urls.some(isVideoUrl))) {
-      const name = stage === "pickup" ? "Handover Video" : "Return Video";
+    if (!saved.some((m) => m.urls.some((u: string) => !isVideoUrl(u)))) {
+      const name = stage === "pickup" ? "Handover Photo" : "Return Photo";
       out.push(picked.length ? `${name} (selected, click Upload)` : name);
     }
     return out;
@@ -1195,8 +1195,8 @@ export default function BookingDetailPage() {
 
                   {/* Pickup Video Upload → Cloudinary */}
                   <div>
-                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Handover Video Evidence (saved to Cloud) <span className="text-red-500">*</span></label>
-                    <p className="text-xs text-[#9090A8] mb-2">A video is required before handing over the car (photos are optional extras).</p>
+                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Handover Photos (saved to Cloud) <span className="text-red-500">*</span></label>
+                    <p className="text-xs text-[#9090A8] mb-2">Photos are required before handing over the car. A video is optional.</p>
                     <input ref={pickupInputRef} type="file" multiple accept="video/*,image/*" className="hidden"
                       onChange={e => {
                         const files = e.target.files ? Array.from(e.target.files) : [];
@@ -1389,8 +1389,8 @@ export default function BookingDetailPage() {
 
                   {/* Return Video Upload → Cloudinary */}
                   <div>
-                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Return Video Evidence (saved to Cloud) <span className="text-red-500">*</span></label>
-                    <p className="text-xs text-[#9090A8] mb-2">A video is required when the car is returned — also used for dent comparison (photos are optional extras).</p>
+                    <label className="text-xs font-semibold text-[#4A4A6A] mb-1.5 flex items-center gap-1.5"><Video size={13} /> Return Photos (saved to Cloud) <span className="text-red-500">*</span></label>
+                    <p className="text-xs text-[#9090A8] mb-2">Photos are required when the car is returned — also used for dent comparison. A video is optional.</p>
                     <input ref={returnInputRef} type="file" multiple accept="video/*,image/*" className="hidden"
                       onChange={e => {
                         const files = e.target.files ? Array.from(e.target.files) : [];
