@@ -9,6 +9,7 @@ import ReminderModal from "@/components/admin/ReminderModal";
 import CustomerReminderModal from "@/components/admin/CustomerReminderModal";
 import PaymentLinkModal from "@/components/admin/PaymentLinkModal";
 import RecoveryTiles, { RecoveryView } from "@/components/admin/RecoveryTiles";
+import BookedByFilter from "@/components/admin/BookedByFilter";
 import { canAdd, canEdit, isSuperAdmin } from "@/lib/adminPermissions";
 import toast from "react-hot-toast";
 import { lossesApi } from "@/lib/api";
@@ -68,6 +69,7 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
   const [query, setQuery] = useState("");
   const [type, setType] = useState("");
   const [verify, setVerify] = useState("");
+  const [bookedBy, setBookedBy] = useState("");
   const [unverified, setUnverified] = useState(0);
   const latestRequest = useRef(0);
   const [loading, setLoading] = useState(true);
@@ -108,6 +110,7 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
     if (type) params.type = type;
     if (age) params.age = age;
     if (query) params.search = query;
+    if (bookedBy) params.bookedBy = bookedBy;
     if (verify && pending) params.verify = verify;
     lossesApi.recoveryQueue(params)
       .then(({ data }) => {
@@ -123,7 +126,7 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
       })
       .catch(() => { if (request === latestRequest.current) toast.error("Failed to load the list"); })
       .finally(() => { if (request === latestRequest.current) setLoading(false); });
-  }, [page, pageSize, type, age, query, verify, view, pending]);
+  }, [page, pageSize, type, age, query, bookedBy, verify, view, pending]);
   useEffect(() => { load(); }, [load]);
 
   const writable = (c: CustomerRow) => !pending || (c.items ?? []).some((r) => !needsMatchCheck(r));
@@ -163,7 +166,7 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
     }
   };
 
-  const filtered = !!(query || type || age);
+  const filtered = !!(query || type || age || bookedBy);
   const colSpan = 8 + (canSelect ? 1 : 0);
   const heads = pending
     ? ["Customer", "Losses", "Vehicle / Booking", "Booked By", copy.dateHead, "Days Open", copy.amountHead, ""]
@@ -212,8 +215,8 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
 
       <RecoveryTiles active={view} refreshKey={tilesKey} />
 
-      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4">
-        <div className="relative">
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer, mobile, vehicle, booking ID, booked by, loss ID, challan number..."
             className="w-full pl-9 pr-9 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
@@ -223,6 +226,7 @@ export default function RecoveryBoard({ view }: { view: Exclude<RecoveryView, "b
             </button>
           )}
         </div>
+        <BookedByFilter value={bookedBy} onChange={(v) => { setBookedBy(v); setPage(1); }} />
       </div>
 
       {canSelect && selected.size > 0 && (

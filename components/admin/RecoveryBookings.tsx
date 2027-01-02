@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Eye, Loader2, RefreshCw, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
+import BookedByFilter from "@/components/admin/BookedByFilter";
 import RecoveryTiles from "@/components/admin/RecoveryTiles";
 import { lossesApi } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export default function RecoveryBookings() {
   const [stage, setStage] = useState<"" | Stage>("");
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [bookedBy, setBookedBy] = useState("");
   const [page, setPage] = useState(1);
   const [tilesKey, setTilesKey] = useState(0);
 
@@ -60,10 +62,11 @@ export default function RecoveryBookings() {
       const params: Record<string, string> = {};
       if (stage) params.stage = stage;
       if (query) params.search = query;
+      if (bookedBy) params.bookedBy = bookedBy;
       const { data } = await lossesApi.recoveryBookings(params);
       setData(data.data);
     } catch { /* keep the last list */ } finally { setLoading(false); }
-  }, [stage, query]);
+  }, [stage, query, bookedBy]);
   useEffect(() => { load(); }, [load]);
 
   const rows = data?.rows || [];
@@ -104,8 +107,8 @@ export default function RecoveryBookings() {
         })}
       </div>
 
-      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4">
-        <div className="relative">
+      <div className="bg-white rounded-2xl border border-[#E4E5EF] p-4 flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
           <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9090A8]" />
           <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search customer, mobile, vehicle, booking ID, booked by..."
             className="w-full pl-9 pr-9 py-2.5 border-[1.5px] border-[#E4E5EF] rounded-xl text-sm focus:border-[#E8540A] outline-none" />
@@ -113,13 +116,14 @@ export default function RecoveryBookings() {
             <button onClick={() => setSearch("")} title="Clear search" className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9090A8] hover:text-[#4A4A6A]"><X size={14} /></button>
           )}
         </div>
+        <BookedByFilter value={bookedBy} onChange={(v) => { setBookedBy(v); setPage(1); }} />
       </div>
 
       <div className="bg-white rounded-2xl border border-[#E4E5EF] overflow-hidden">
         {loading && !data ? (
           <div className="flex justify-center py-16"><Loader2 className="animate-spin text-[#E8540A]" /></div>
         ) : rows.length === 0 ? (
-          <p className="text-center text-sm text-[#9090A8] py-16">No bookings with pending amount{query || stage ? " for this filter" : ""}.</p>
+          <p className="text-center text-sm text-[#9090A8] py-16">No bookings with pending amount{query || stage || bookedBy ? " for this filter" : ""}.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left">
