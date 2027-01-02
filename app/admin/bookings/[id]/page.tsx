@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import { bookingsApi, settingsApi, adminCarsApi } from "@/lib/api";
@@ -113,6 +113,10 @@ const DOC_STATUS_CONFIG: Record<string, { label: string; color: string }> = {
 export default function BookingDetailPage() {
   const params = useParams();
   const id = String(params.id);
+  // Where the Back arrow goes: the list this booking was opened from (?from=...),
+  // only ever a path inside the admin panel.
+  const fromParam = useSearchParams().get("from");
+  const backHref = fromParam && /^\/admin\/[^/]/.test(fromParam) ? fromParam : "/admin/bookings";
 
   const [rawBooking, setRawBooking] = useState<Record<string, any> | null>(null);
   const [loadingPage, setLoadingPage] = useState(true);
@@ -556,7 +560,7 @@ export default function BookingDetailPage() {
     return (
       <div className="p-8 text-center text-[#9090A8]">
         <p className="font-bold text-lg">Booking not found</p>
-        <Link href="/admin/bookings" className="text-[#E8540A] text-sm font-semibold mt-2 inline-block">← Back to Bookings</Link>
+        <Link href={backHref} className="text-[#E8540A] text-sm font-semibold mt-2 inline-block">← Back</Link>
       </div>
     );
   }
@@ -922,7 +926,7 @@ export default function BookingDetailPage() {
         {/* ── Header ─────────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-4">
-            <Link href="/admin/bookings" className="text-[#9090A8] hover:text-[#E8540A] transition-colors">
+            <Link href={backHref} className="text-[#9090A8] hover:text-[#E8540A] transition-colors">
               <ArrowLeft size={20} />
             </Link>
             <div>

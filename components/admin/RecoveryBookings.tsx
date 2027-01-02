@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, Loader2, RefreshCw, Search, X, ChevronLeft, ChevronRight } from "lucide-react";
 import BookedByFilter from "@/components/admin/BookedByFilter";
 import RecoveryTiles from "@/components/admin/RecoveryTiles";
@@ -45,16 +46,24 @@ const PAGE = 20;
 // closed — with its total, what has been received and what is left. Built from the
 // bookings themselves, so it matches Reports → Settlements.
 export default function RecoveryBookings() {
+  const router = useRouter();
+  const sp = useSearchParams();
+  // The filters and page live in the URL, so coming back from a booking (Back
+  // button or browser back) lands on the same list, same filters, same page.
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
-  const [stage, setStage] = useState<"" | Stage>("");
-  const [search, setSearch] = useState("");
-  const [query, setQuery] = useState("");
-  const [bookedBy, setBookedBy] = useState("");
-  const [page, setPage] = useState(1);
+  const [stage, setStage] = useState<"" | Stage>(() => { const s = sp.get("stage"); return STAGES.some((x) => x.value === s) ? (s as Stage) : ""; });
+  const [search, setSearch] = useState(() => sp.get("q") || "");
+  const [query, setQuery] = useState(() => (sp.get("q") || "").trim());
+  const [bookedBy, setBookedBy] = useState(() => sp.get("bookedBy") || "");
+  const [page, setPage] = useState(() => Math.max(1, parseInt(sp.get("page") || "1", 10) || 1));
   const [tilesKey, setTilesKey] = useState(0);
 
-  useEffect(() => { const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300); return () => clearTimeout(t); }, [search]);
+  useEffect(() => {
+    if (search.trim() === query) return; // nothing typed since the list was loaded (e.g. restored from the URL)
+    const t = setTimeout(() => { setQuery(search.trim()); setPage(1); }, 300);
+    return () => clearTimeout(t);
+  }, [search, query]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,8 +78,19 @@ export default function RecoveryBookings() {
   }, [stage, query, bookedBy]);
   useEffect(() => { load(); }, [load]);
 
+  const listUrl = useMemo(() => {
+    const p = new URLSearchParams({ view: "bookings" });
+    if (stage) p.set("stage", stage);
+    if (query) p.set("q", query);
+    if (bookedBy) p.set("bookedBy", bookedBy);
+    if (page > 1) p.set("page", String(page));
+    return `/admin/losses/recovery?${p.toString()}`;
+  }, [stage, query, bookedBy, page]);
+  useEffect(() => { router.replace(listUrl, { scroll: false }); }, [listUrl, router]);
+
   const rows = data?.rows || [];
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  useEffect(() => { if (data && page > pages) setPage(pages); }, [data, page, pages]); // e.g. a write-off emptied the last page
   const slice = useMemo(() => rows.slice((page - 1) * PAGE, page * PAGE), [rows, page]);
   const chip = (s: Stage) => STAGES.find((x) => x.value === s)!;
 
@@ -80,9 +100,9 @@ export default function RecoveryBookings() {
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A]">Recovery Queue</h1>
           <p className="text-sm text-[#4A4A6A] mt-0.5">
-            All bookings with money still to collect — {data ? `${data.totals.count} bookings · ${rupees(data.totals.pending)} pending` : "loading…"}
+            All bookings — {data ? `${data.totals.count} listed · ${rupees(data.totals.pending)} still to collect` : "loading…"}
           </p>
-          <p className="text-xs text-[#9090A8] mt-0.5">Running, upcoming, completed and closed bookings together. Amounts written off in the Recovery Queue are not counted.</p>
+          <p className="text-xs text-[#9090A8] mt-0.5">Running, upcoming, completed and closed bookings together. A booking with a write-off stays in the list; the written-off amount is not counted as pending.</p>
         </div>
         <button onClick={() => { load(); setTilesKey((k) => k + 1); }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E5EF] text-xs font-semibold text-[#4A4A6A] hover:bg-[#F8F9FC]">
           <RefreshCw size={12} /> Refresh
@@ -149,11 +169,11 @@ export default function RecoveryBookings() {
                       <td className="px-4 py-3 text-sm font-semibold text-[#0F0F1A] text-right whitespace-nowrap">{rupees(r.total)}</td>
                       <td className="px-4 py-3 text-sm font-semibold text-[#15803D] text-right whitespace-nowrap">{rupees(r.received)}</td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <p className="text-base font-black text-[#C2410C]">{rupees(r.pending)}</p>
-                        {r.writtenOff > 0 && <p className="text-[10px] text-[#9090A8]">{rupees(r.writtenOff)} written off</p>}
+                        <p className={cn("text-base font-black", r.pending > 0 ? "text-[#C2410C]" : "text-[#9090A8]")}>{rupees(r.pending)}</p>
+                        {r.writtenOff > 0 && <p className="text-[10px] font-semibold text-[#B45309]">{rupees(r.writtenOff)} written off</p>}
                       </td>
                       <td className="px-4 py-3">
-                        <Link href={r.kind === "tempo" ? `/admin/tempo-admin/bookings/${r.bookingId}` : `/admin/bookings/${r.bookingId}`} title="View booking — record a payment here"
+                        <Link href={`${r.kind === "tempo" ? "/admin/tempo-admin/bookings" : "/admin/bookings"}/${r.bookingId}?from=${encodeURIComponent(listUrl)}`} title="View booking — record a payment here"
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EEF2FF] text-[#4338CA] text-xs font-bold hover:bg-[#E0E7FF]"><Eye size={13} /> View</Link>
                       </td>
                     </tr>

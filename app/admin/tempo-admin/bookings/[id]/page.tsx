@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { adminApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import Link from "next/link";
@@ -51,6 +51,9 @@ const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
 export default function BookingDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  // Back goes to the list this booking was opened from (?from=...), if any.
+  const fromParam = useSearchParams().get("from");
+  const backHref = fromParam && /^\/admin\/[^/]/.test(fromParam) ? fromParam : "/admin/tempo-admin/bookings";
   const [booking, setBooking] = useState<TempoBooking | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
@@ -103,7 +106,7 @@ export default function BookingDetailPage() {
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center gap-3">
-        <Link href="/admin/tempo-admin/bookings" className="w-9 h-9 rounded-xl bg-white border border-[#E4E5EF] flex items-center justify-center text-[#4A4A6A] hover:border-[#7C3AED] hover:text-[#7C3AED] transition-all">
+        <Link href={backHref} className="w-9 h-9 rounded-xl bg-white border border-[#E4E5EF] flex items-center justify-center text-[#4A4A6A] hover:border-[#7C3AED] hover:text-[#7C3AED] transition-all">
           <ArrowLeft size={16} />
         </Link>
         <div className="flex-1">
