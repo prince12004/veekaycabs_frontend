@@ -100,9 +100,9 @@ export default function RecoveryBookings() {
         <div>
           <h1 className="text-2xl font-black text-[#0F0F1A]">Recovery Queue</h1>
           <p className="text-sm text-[#4A4A6A] mt-0.5">
-            All bookings — {data ? `${data.totals.count} listed · ${rupees(data.totals.pending)} still to collect` : "loading…"}
+            All bookings with money still to collect — {data ? `${data.totals.count} bookings · ${rupees(data.totals.pending)} pending` : "loading…"}
           </p>
-          <p className="text-xs text-[#9090A8] mt-0.5">Running, upcoming, completed and closed bookings together. A booking with a write-off stays in the list; the written-off amount is not counted as pending.</p>
+          <p className="text-xs text-[#9090A8] mt-0.5">Running, upcoming, completed and closed bookings together. Bookings written off in the Recovery Queue are not listed here — see Lost / Written-Off.</p>
         </div>
         <button onClick={() => { load(); setTilesKey((k) => k + 1); }} className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E4E5EF] text-xs font-semibold text-[#4A4A6A] hover:bg-[#F8F9FC]">
           <RefreshCw size={12} /> Refresh
